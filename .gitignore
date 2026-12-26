@@ -1,0 +1,9 @@
+.tools/
+**/bin/
+**/obj/
+.vs/
+artifacts/
+*.user
+*.log
+profiles.local.json
+/preview.png

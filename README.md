@@ -1,0 +1,55 @@
+﻿# TelaFlow
+
+Organizador de janelas para Windows 11 x64. Escolhe um perfil conforme as telas que o Windows considera ativas e posiciona os aplicativos definidos nas regras. Pode também trocar layouts do PowerToys FancyZones.
+
+![Editor do TelaFlow com dois monitores](docs/preview.png)
+
+## Primeiro uso
+
+Abra `artifacts\TelaFlow\TelaFlow.exe` depois de [compilar](#desenvolvimento). O executável publicado inclui o runtime. Não requer administrador.
+
+| Telas ativas | Perfil inicial | Destino dos aplicativos com regra |
+|---|---|---|
+| ASUS VG32VQ1B e Dell P2422H | Jogos e aplicativos | Dell |
+| ASUS VG32VQ1B | Só ASUS VG32VQ1B | ASUS |
+| Dell P2422H | Só DELL P2422H | Dell |
+
+Os modelos iniciais contemplam Firefox, Chrome, Edge, Spotify, Discord e duas variantes do WhatsApp. A posição inicial mantém o tamanho quando cabe. Os jogos e outros apps sem regra permanecem onde o Windows os abriu. Para outro conjunto de monitores conectado no primeiro uso, o aplicativo deriva os perfis das telas detectadas.
+
+1. Confira as telas marcadas no editor. Cada marcação diz quais telas o perfil espera encontrar. Ela não liga nem desliga saídas de vídeo.
+2. Use **Salvar e aplicar** para testar uma vez. Essa operação pode mover as janelas abertas com regras. Em modo automático, vale o primeiro perfil da lista com o conjunto exato de telas ativas, mesmo se outro perfil estiver aberto para edição.
+3. Para uso contínuo, ligue **Automação** e clique em **Salvar**. A cada mudança estável de telas o app redistribui as janelas e depois organiza as novas uma vez. Você pode movê-las manualmente. Salvar novamente com automação ativa reaplica as regras.
+4. Para fixar um perfil, selecione **Manual**, escolha o perfil e salve. Todas as telas exigidas precisam estar ativas. Em modo automático, use as setas para ordenar perfis com as mesmas telas.
+5. **Iniciar com o Windows** é opcional e usa o registro de inicialização do usuário atual. Desative e salve antes de mover o executável. Fechar a janela mantém o app na bandeja. Dê dois cliques no ícone para voltar ou use o menu **Sair** para encerrar.
+
+Use **Novo perfil** ou o botão de duplicar. Clique no título para renomear. Em **Nova regra**, digite o nome do processo, escolha o destino e a posição. **Ignorar** protege um aplicativo quando há um destino padrão para os demais. **Não mover** em **Apps sem regra** mantém o comportamento seletivo. Mudar a posição de uma janela pode ser limitado pelo tamanho mínimo definido pelo aplicativo.
+
+## PowerToys opcional
+
+Com o [FancyZones habilitado](https://learn.microsoft.com/pt-br/windows/powertoys/fancyzones), liste os layouts disponíveis em um terminal novo.
+
+```powershell
+PowerToys.FancyZones.CLI.exe get-monitors
+PowerToys.FancyZones.CLI.exe get-layouts
+```
+
+Digite no cartão da tela um modelo como `columns` ou o UUID de um layout. Em branco, o TelaFlow preserva o layout atual. O rodapé indica falhas de integração. As posições das regras usam a área útil do Windows e independem das zonas do FancyZones. Se os dois programas tentarem mover a mesma janela, desative no FancyZones o reposicionamento automático de janelas recém-criadas.
+
+## Dados e limites
+
+- A configuração fica em `%LOCALAPPDATA%\TelaFlow\profiles.json`. A gravação preserva a versão anterior em `profiles.json.bak`. Para restaurar, saia pela bandeja, guarde uma cópia do JSON atual e recoloque o backup com o nome original.
+- Se o Windows ainda enxergar a tela desligada, o perfil automático continuará sendo o de duas telas. Use **Win + P** para mudar as saídas ativas ou escolha um perfil manual.
+- O aplicativo usa a área de trabalho estendida do Windows. Não cria desktops virtuais independentes nem impede que um jogo perca o foco ao clicar em outro aplicativo.
+- Janelas minimizadas, de sistema ou em tela cheia podem ser ignoradas. Processos elevados podem impedir a movimentação. Ver [detecção e posicionamento](docs/native.md) e [automação](docs/runtime.md).
+
+## Desenvolvimento
+
+Use o SDK .NET 10 para Windows x64 no PATH ou em `.tools\dotnet`. Execute na raiz.
+
+```powershell
+powershell -NoProfile -File scripts/build.ps1 -Publish
+```
+
+O script compila, executa os testes e publica em `artifacts\TelaFlow`. Sem `-Publish`, apenas compila e testa. O projeto não depende de pacotes externos para a interface. Para gerar a prévia com monitores simulados, execute `dotnet run --project tests -c Release -- --preview` e revise `preview.png` antes de atualizar a imagem em docs.
+
+Consulte [AGENTS.md](AGENTS.md) e o [backlog](backlog.md). O Git é local. A escolha de licença e a publicação ficam para o responsável pelo projeto.
