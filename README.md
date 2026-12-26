@@ -24,7 +24,9 @@ Os modelos iniciais contemplam Firefox, Chrome, Edge, Spotify, Discord e duas va
 
 Use **Novo perfil** ou o botão de duplicar. Clique no título para renomear. Em **Nova regra**, digite o nome do processo, escolha o destino e a posição. **Ignorar** protege um aplicativo quando há um destino padrão para os demais. **Não mover** em **Apps sem regra** mantém o comportamento seletivo. Mudar a posição de uma janela pode ser limitado pelo tamanho mínimo definido pelo aplicativo.
 
-## PowerToys opcional
+## Verificar o PowerToys
+
+O PowerToys é necessário para trocar layouts do FancyZones. A organização por regras funciona sem ele. Ao abrir o editor ou clicar em **Verificar**, o TelaFlow consulta a instalação, o processo do FancyZones e as telas reconhecidas pela CLI. Essa consulta não muda os layouts. **Microsoft Store ↗** abre a [página oficial de download](https://apps.microsoft.com/detail/XP89DCGQ3K6VLD).
 
 Com o [FancyZones habilitado](https://learn.microsoft.com/pt-br/windows/powertoys/fancyzones), liste os layouts disponíveis em um terminal novo.
 

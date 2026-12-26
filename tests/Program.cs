@@ -46,11 +46,26 @@ internal class Program
         Check(Desktop.ComputeBounds("keep", new(100, 100, 2560, 1440), default, area) == area, "redução para área útil");
         var sample = "Monitor 3:\n Monitor: DELA1C4\n Resolution: 1920x1080\n";
         Check(FancyZones.FindMonitor(sample, b) == "3" && FancyZones.FindMonitor(sample + sample, b) == null, "índice do FancyZones e ambiguidade");
+        Check(FancyZones.InstallationStatus(false, false, false).Contains("não encontrado"), "instalação ausente");
+        Check(FancyZones.InstallationStatus(true, false, false).Contains("ative"), "FancyZones inativo");
+        Check(FancyZones.InstallationStatus(true, true, false).Contains("CLI ausente"), "CLI indisponível");
+        if (args.Contains("--check-live"))
+        {
+            var live = FancyZones.CheckInstallation().GetAwaiter().GetResult();
+            Check(live.Ready, live.Message);
+        }
         if (args.Contains("--preview"))
         {
             var app = new System.Windows.Application();
             var window = new MainWindow(new Preview([a, b])) { Width = 1120, Height = 820, ShowActivated = false, ShowInTaskbar = false };
             window.Show();
+            var check = (System.Windows.Controls.Button)window.FindName("CheckButton");
+            var limit = DateTime.UtcNow.AddSeconds(10);
+            while (!check.IsEnabled && DateTime.UtcNow < limit)
+            {
+                window.Dispatcher.Invoke(() => { }, System.Windows.Threading.DispatcherPriority.Background);
+                System.Threading.Thread.Sleep(25);
+            }
             window.UpdateLayout();
             var image = new RenderTargetBitmap(1120, 820, 96, 96, System.Windows.Media.PixelFormats.Pbgra32);
             image.Render(window);

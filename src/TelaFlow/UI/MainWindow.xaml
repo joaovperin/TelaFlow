@@ -176,7 +176,18 @@
      <TextBlock Text="Marque as telas que devem estar ativas juntas para usar este perfil." Foreground="{StaticResource Muted}" Margin="0,4,0,14" TextWrapping="Wrap"/>
      <UniformGrid x:Name="Screens" Columns="2" Margin="-5,0,-5,0"/>
      <TextBlock Text="FancyZones aceita um modelo (ex. columns) ou UUID. Em branco, mantém o layout atual." Foreground="{StaticResource Muted}" FontSize="12" Margin="0,3,0,18" TextWrapping="Wrap"/>
-     <Border Height="1" Background="#28354A" Margin="0,0,0,17"/>
+     <Border Background="#152232" BorderBrush="#2B4056" BorderThickness="1" CornerRadius="9" Padding="12,10" Margin="0,-6,0,18">
+      <DockPanel>
+       <StackPanel Orientation="Horizontal" DockPanel.Dock="Right" VerticalAlignment="Center" Margin="10,0,0,0">
+        <Button x:Name="CheckButton" Click="CheckPowerToys" Content="Verificar" ToolTip="Verificar PowerToys e FancyZones" Padding="11,7" FontSize="12"/>
+        <Button Click="OpenStore" Content="Microsoft Store ↗" ToolTip="Baixar o PowerToys na Microsoft Store" Padding="11,7" FontSize="12" Margin="7,0,0,0"/>
+       </StackPanel>
+       <StackPanel VerticalAlignment="Center">
+        <TextBlock x:Name="PowerStatus" FontWeight="SemiBold" FontSize="13" TextWrapping="Wrap" Text="Verificando PowerToys…" AutomationProperties.LiveSetting="Polite"/>
+        <TextBlock Foreground="{StaticResource Muted}" FontSize="12" Margin="0,3,0,0" TextWrapping="Wrap" Text="O PowerToys é necessário para trocar layouts do FancyZones."/>
+       </StackPanel>
+      </DockPanel>
+     </Border>
      <DockPanel>
       <Button DockPanel.Dock="Right" Content="＋   Nova regra" Padding="11,7" FontSize="13" Click="AddRule"/>
       <TextBlock Style="{StaticResource Heading}" Text="Regras de aplicativos" VerticalAlignment="Center"/>

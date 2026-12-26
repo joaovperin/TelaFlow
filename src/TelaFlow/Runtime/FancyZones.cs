@@ -53,6 +53,39 @@ internal static class FancyZones
         return matches.Count == 1 ? matches[0] : null;
     }
 
+    internal static string InstallationStatus(bool installed, bool active, bool cli) =>
+        !installed ? "PowerToys não encontrado" :
+        !active ? "PowerToys instalado · Abra o PowerToys e ative o FancyZones" :
+        !cli ? "PowerToys instalado · CLI ausente. Atualize o PowerToys" :
+        "PowerToys instalado · FancyZones ativo";
+
+    internal static async Task<(bool Ready, string Message)> CheckInstallation()
+    {
+        try
+        {
+            bool Running(string name)
+            {
+                var processes = Process.GetProcessesByName(name);
+                foreach (var process in processes) process.Dispose();
+                return processes.Length > 0;
+            }
+            var active = Running("PowerToys.FancyZones");
+            var installed = active || Running("PowerToys") ||
+                new[] { Environment.SpecialFolder.LocalApplicationData, Environment.SpecialFolder.ProgramFiles }
+                    .Any(root => File.Exists(Path.Combine(Environment.GetFolderPath(root), "PowerToys", "PowerToys.exe")));
+            var cli = active ? LocateCli() : null;
+            var status = InstallationStatus(installed, active, cli != null);
+            if (cli == null) return (false, status);
+            var output = await Run(cli, CancellationToken.None, "get-monitors");
+            var screens = Desktop.Displays();
+            if (screens.Length == 0 || screens.Any(d => FindMonitor(output, d) == null))
+                return (false, "PowerToys instalado · Confira as telas no FancyZones");
+            return (true, status + (screens.Length == 1 ? " · 1 tela" : $" · {screens.Length} telas"));
+        }
+        catch (TimeoutException) { return (false, "PowerToys instalado · FancyZones sem resposta"); }
+        catch (Exception) { return (false, "Não foi possível verificar o FancyZones. Tente novamente."); }
+    }
+
     private static string? LocateCli()
     {
         // Bind only to the running FancyZones installation, never a file in the working directory.

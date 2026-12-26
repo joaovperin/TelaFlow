@@ -33,6 +33,7 @@ public partial class MainWindow : Window
         this.controller = controller;
         draft = controller.Draft();
         InitializeComponent();
+        Loaded += CheckPowerToys;
         Width = Math.Min(Width, SystemParameters.WorkArea.Width);
         Height = Math.Min(Height, SystemParameters.WorkArea.Height);
         foreach (var screen in draft.Profiles.SelectMany(p => p.Screens)) known[screen.Id] = screen.Name;
@@ -44,6 +45,33 @@ public partial class MainWindow : Window
         Select(draft.Profiles.FirstOrDefault(p => p.Id == draft.SelectedId) ?? draft.Profiles.First());
         timer.Tick += (_, _) => RefreshState();
         IsVisibleChanged += (_, _) => { timer.IsEnabled = IsVisible; if (IsVisible) RefreshState(); };
+    }
+
+    async void CheckPowerToys(object sender, RoutedEventArgs e)
+    {
+        if (!CheckButton.IsEnabled) return;
+        CheckButton.IsEnabled = false;
+        PowerStatus.Text = "Verificando PowerToys…";
+        PowerStatus.Foreground = (Brush)FindResource("Muted");
+        var result = await System.Threading.Tasks.Task.Run(FancyZones.CheckInstallation);
+        PowerStatus.Text = result.Message;
+        PowerStatus.Foreground = result.Ready ? (Brush)FindResource("Mint") : Brush("#FFCA80");
+        CheckButton.IsEnabled = true;
+    }
+
+    void OpenStore(object sender, RoutedEventArgs e)
+    {
+        const string product = "XP89DCGQ3K6VLD";
+        foreach (var uri in new[] { "ms-windows-store://pdp/?ProductId=" + product, "https://apps.microsoft.com/detail/" + product })
+        {
+            try
+            {
+                System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(uri) { UseShellExecute = true });
+                return;
+            }
+            catch (System.ComponentModel.Win32Exception) { }
+        }
+        MessageBox.Show(this, "Procure Microsoft PowerToys na Microsoft Store.", "Não foi possível abrir a loja");
     }
 
     void RefreshState()
