@@ -17,7 +17,13 @@ public partial class AppPicker : Window
     private Entry[] entries = [];
     public string SelectedExe { get; private set; } = "";
 
-    public AppPicker() => InitializeComponent();
+    public AppPicker()
+    {
+        InitializeComponent();
+        Scope.ItemsSource = new[] { "Todos", "Só abertos", "Segundo plano" };
+        Scope.SelectedIndex = 0;
+        Scope.SelectionChanged += Filter;
+    }
 
     private static Entry[] Enumerate()
     {
@@ -65,7 +71,9 @@ public partial class AppPicker : Window
     private void Filter(object sender, RoutedEventArgs e)
     {
         var query = Search.Text.Trim();
-        var matches = entries.Where(item => item.Name.Contains(query, StringComparison.OrdinalIgnoreCase)).ToArray();
+        bool? withWindow = Scope.SelectedIndex switch { 1 => true, 2 => false, _ => null };
+        var matches = entries.Where(item => (withWindow == null || item.HasWindow == withWindow)
+            && item.Name.Contains(query, StringComparison.OrdinalIgnoreCase)).ToArray();
         var previous = Processes.SelectedItem as Entry;
         Processes.ItemsSource = matches;
         Processes.SelectedItem = matches.FirstOrDefault(item => item.Name == previous?.Name) ?? matches.FirstOrDefault();

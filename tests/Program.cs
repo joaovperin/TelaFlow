@@ -64,6 +64,8 @@ internal class Program
         if (args.Contains("--preview"))
         {
             var app = new System.Windows.Application();
+            System.Threading.SynchronizationContext.SetSynchronizationContext(
+                new System.Windows.Threading.DispatcherSynchronizationContext(app.Dispatcher));
             var window = new MainWindow(new Preview([a, b])) { Width = 1120, Height = 820, ShowActivated = false, ShowInTaskbar = false };
             window.Show();
             var check = (System.Windows.Controls.Button)window.FindName("CheckButton");
@@ -112,6 +114,28 @@ internal class Program
             }
             var list = (System.Windows.Controls.ListBox)picker.FindName("Processes");
             Check(list.Items.Count > 0, "processos da sessão");
+            var scope = (System.Windows.Controls.ComboBox)picker.FindName("Scope");
+            var search = (System.Windows.Controls.TextBox)picker.FindName("Search");
+            var all = list.Items.Cast<object>().ToHashSet();
+            scope.SelectedIndex = 1;
+            var opened = list.Items.Cast<object>().ToHashSet();
+            scope.SelectedIndex = 2;
+            var background = list.Items.Cast<object>().ToHashSet();
+            Check(!opened.Overlaps(background) && all.SetEquals(opened.Union(background)), "abertos e segundo plano");
+            search.Text = "?:*";
+            Check(list.Items.Count == 0 && list.SelectedItem == null, "busca com filtro");
+            search.Text = ".EXE";
+            Check(list.Items.Count == background.Count, "busca preserva filtro");
+            reload.RaiseEvent(new System.Windows.RoutedEventArgs(System.Windows.Controls.Button.ClickEvent));
+            limit = DateTime.UtcNow.AddSeconds(10);
+            while (!reload.IsEnabled && DateTime.UtcNow < limit)
+            {
+                window.Dispatcher.Invoke(() => { }, System.Windows.Threading.DispatcherPriority.Background);
+                System.Threading.Thread.Sleep(30);
+            }
+            Check(reload.IsEnabled && scope.SelectedIndex == 2 && search.Text == ".EXE", "atualizar preserva filtro e busca");
+            scope.SelectedIndex = 0;
+            Check(list.Items.Count > 0, "retorno a todos");
             picker.Close();
             app.Shutdown();
         }

@@ -24,7 +24,7 @@ Os modelos iniciais contemplam Firefox, Chrome, Edge, Spotify, Discord e duas va
 4. Para fixar um perfil, selecione **Manual**, escolha o perfil e salve. Todas as telas exigidas precisam estar ativas. Em modo automático, use as setas para ordenar perfis com as mesmas telas.
 5. **Iniciar com o Windows** é opcional e usa o registro de inicialização do usuário atual. Desative e salve antes de mover o executável. Fechar a janela mantém o app na bandeja. Dê dois cliques no ícone para voltar ou use o menu **Sair** para encerrar.
 
-Use **Novo perfil** ou o botão de duplicar. Clique no título para renomear. Em **Nova regra**, clique na pasta ao lado do executável. Pesquise um processo aberto ou clique em **Procurar .exe…** para navegar pelo Explorador de Arquivos. Também é possível digitar o nome. A regra guarda somente o nome do arquivo. Escolha o destino e a posição. Use as setas para mudar a ordem das regras e clique em **Salvar**. A ordem é visual, pois cada aplicativo tem uma regra por perfil.
+Use **Novo perfil** ou o botão de duplicar. Clique no título para renomear. Em **Nova regra**, clique na pasta ao lado do executável. Filtre por **Todos**, **Só abertos** (com janela principal) ou **Segundo plano** (sem janela principal). O filtro e a busca continuam ativos ao atualizar a lista. Pesquise um processo aberto ou clique em **Procurar .exe…** para navegar pelo Explorador de Arquivos. Também é possível digitar o nome. A regra guarda somente o nome do arquivo. Escolha o destino e a posição. Use as setas para mudar a ordem das regras e clique em **Salvar**. A ordem é visual, pois cada aplicativo tem uma regra por perfil.
 
 ![Regras e layouts do editor](docs/editor.png)
 

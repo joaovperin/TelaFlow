@@ -5,6 +5,10 @@
  WindowStartupLocation="CenterOwner" ShowInTaskbar="False" Loaded="LoadApps"
  Background="#101721" Foreground="#F2F7FF" FontFamily="Segoe UI" FontSize="14">
  <Window.Resources>
+  <ResourceDictionary>
+   <ResourceDictionary.MergedDictionaries>
+    <ResourceDictionary Source="Dropdown.xaml"/>
+   </ResourceDictionary.MergedDictionaries>
   <Style TargetType="Button">
    <Setter Property="Background" Value="#233144"/>
    <Setter Property="Foreground" Value="#EDF4FF"/>
@@ -21,6 +25,7 @@
     </ControlTemplate.Triggers>
    </ControlTemplate></Setter.Value></Setter>
   </Style>
+  </ResourceDictionary>
  </Window.Resources>
  <DockPanel Margin="23,20">
   <StackPanel DockPanel.Dock="Top">
@@ -30,7 +35,11 @@
    </DockPanel>
    <TextBlock Margin="0,9,0,18" TextWrapping="Wrap" Foreground="#A6B7CB"
     Text="Escolha um processo ou procure um arquivo. A regra usa somente o nome do executável."/>
-   <TextBlock Text="Buscar por nome" FontWeight="SemiBold" FontSize="13" Margin="0,0,0,6"/>
+   <DockPanel Margin="0,0,0,6">
+    <ComboBox x:Name="Scope" DockPanel.Dock="Right" Width="154" FontSize="13"
+     AutomationProperties.Name="Filtrar aplicativos" ToolTip="Filtrar por presença de janela"/>
+    <TextBlock Text="Buscar por nome" VerticalAlignment="Center" FontWeight="SemiBold" FontSize="13"/>
+   </DockPanel>
    <DockPanel Margin="0,0,0,12">
     <Button x:Name="Reload" DockPanel.Dock="Right" Content="Atualizar" Click="LoadApps" Margin="8,0,0,0"/>
     <Border Background="#111C2A" BorderThickness="1" BorderBrush="#384D64" CornerRadius="6">
