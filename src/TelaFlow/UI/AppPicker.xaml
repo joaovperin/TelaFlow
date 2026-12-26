@@ -1,0 +1,73 @@
+<Window x:Class="TelaFlow.AppPicker"
+ xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+ xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+ Title="Escolher aplicativo" Width="525" Height="590" MinWidth="445" MinHeight="425"
+ WindowStartupLocation="CenterOwner" ShowInTaskbar="False" Loaded="LoadApps"
+ Background="#101721" Foreground="#F2F7FF" FontFamily="Segoe UI" FontSize="14">
+ <Window.Resources>
+  <Style TargetType="Button">
+   <Setter Property="Background" Value="#233144"/>
+   <Setter Property="Foreground" Value="#EDF4FF"/>
+   <Setter Property="FontWeight" Value="SemiBold"/>
+   <Setter Property="Cursor" Value="Hand"/>
+   <Setter Property="Padding" Value="12,8"/>
+   <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="Button">
+    <Border Background="{TemplateBinding Background}" CornerRadius="7" Padding="{TemplateBinding Padding}">
+     <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+    </Border>
+    <ControlTemplate.Triggers>
+     <Trigger Property="IsMouseOver" Value="True"><Setter Property="Opacity" Value=".8"/></Trigger>
+     <Trigger Property="IsEnabled" Value="False"><Setter Property="Opacity" Value=".42"/></Trigger>
+    </ControlTemplate.Triggers>
+   </ControlTemplate></Setter.Value></Setter>
+  </Style>
+ </Window.Resources>
+ <DockPanel Margin="23,20">
+  <StackPanel DockPanel.Dock="Top">
+   <DockPanel>
+    <Button DockPanel.Dock="Right" Click="Browse" Content="Procurar .exe…" ToolTip="Procurar no Explorador de Arquivos"/>
+    <TextBlock VerticalAlignment="Center" Text="Aplicativos abertos" FontSize="20" FontWeight="SemiBold"/>
+   </DockPanel>
+   <TextBlock Margin="0,9,0,18" TextWrapping="Wrap" Foreground="#A6B7CB"
+    Text="Escolha um processo ou procure um arquivo. A regra usa somente o nome do executável."/>
+   <TextBlock Text="Buscar por nome" FontWeight="SemiBold" FontSize="13" Margin="0,0,0,6"/>
+   <DockPanel Margin="0,0,0,12">
+    <Button x:Name="Reload" DockPanel.Dock="Right" Content="Atualizar" Click="LoadApps" Margin="8,0,0,0"/>
+    <Border Background="#111C2A" BorderThickness="1" BorderBrush="#384D64" CornerRadius="6">
+     <TextBox x:Name="Search" AutomationProperties.Name="Buscar por nome" Padding="9,5"
+      Background="Transparent" BorderThickness="0" Foreground="White" CaretBrush="#5BE3CD"
+      VerticalContentAlignment="Center" TextChanged="Filter" PreviewKeyDown="SearchKey"/>
+    </Border>
+   </DockPanel>
+  </StackPanel>
+  <DockPanel DockPanel.Dock="Bottom" Margin="0,17,0,0">
+   <Button x:Name="Confirm" DockPanel.Dock="Right" IsDefault="True" IsEnabled="False"
+    Content="Selecionar" Click="Choose" Background="#5BE3CD" Foreground="#072B2C" Margin="8,0,0,0"/>
+   <Button DockPanel.Dock="Right" IsCancel="True" Content="Cancelar"/>
+   <TextBlock x:Name="Count" VerticalAlignment="Center" FontSize="12" Foreground="#A6B7CB" Text="Carregando…"/>
+  </DockPanel>
+  <Border Background="#0B111B" CornerRadius="9" Padding="5">
+   <ListBox x:Name="Processes" Background="Transparent" BorderThickness="0" Foreground="#EEF4FF"
+    ScrollViewer.HorizontalScrollBarVisibility="Disabled" SelectionChanged="Selected" AutomationProperties.Name="Processos">
+    <ListBox.ItemContainerStyle>
+     <Style TargetType="ListBoxItem">
+      <EventSetter Event="MouseDoubleClick" Handler="Choose"/>
+      <Setter Property="Cursor" Value="Hand"/>
+      <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="ListBoxItem">
+       <Border x:Name="Row" Padding="11,9" Background="Transparent" CornerRadius="6">
+        <DockPanel>
+         <TextBlock DockPanel.Dock="Right" Text="{Binding Status}" FontSize="12" Foreground="#A6B7CB" Margin="9,0,0,0"/>
+         <TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis"/>
+        </DockPanel>
+       </Border>
+       <ControlTemplate.Triggers>
+        <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Row" Property="Background" Value="#182333"/></Trigger>
+        <Trigger Property="IsSelected" Value="True"><Setter TargetName="Row" Property="Background" Value="#143436"/><Setter Property="Foreground" Value="#5BE3CD"/></Trigger>
+       </ControlTemplate.Triggers>
+      </ControlTemplate></Setter.Value></Setter>
+     </Style>
+    </ListBox.ItemContainerStyle>
+   </ListBox>
+  </Border>
+ </DockPanel>
+</Window>

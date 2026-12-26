@@ -1,4 +1,4 @@
-﻿# Automação e integração opcional
+# Automação e integração opcional
 
 ## Como o perfil entra em vigor
 
@@ -19,7 +19,7 @@ Com a automação pausada, a aplicação avulsa organiza apenas as janelas eleg�
 
 ## FancyZones
 
-Deixe o campo de layout vazio para manter o layout atual. A movimentação por regras funciona sem o PowerToys. Para trocar layouts, use uma versão com [CLI do FancyZones](https://learn.microsoft.com/pt-br/windows/powertoys/fancyzones#command-line-reference), inicie o PowerToys e habilite o FancyZones.
+Selecione **Manter layout atual** para preservar o layout. A movimentação por regras funciona sem o PowerToys. Para trocar layouts, use uma versão com [CLI do FancyZones](https://learn.microsoft.com/pt-br/windows/powertoys/fancyzones#command-line-reference), inicie o PowerToys e habilite o FancyZones.
 
 No PowerShell, consulte os monitores e os modelos ou UUIDs disponíveis com os comandos abaixo.
 
@@ -28,7 +28,7 @@ PowerToys.FancyZones.CLI.exe get-monitors
 PowerToys.FancyZones.CLI.exe get-layouts
 ~~~
 
-Use um modelo como **columns** ou o UUID de um layout personalizado, sem chaves. O motor consulta o índice atual pelo modelo físico e pela resolução. Quando necessário, também compara a instância. O índice fica no cabeçalho de cada monitor em get-monitors. O Windows pode enumerar as telas em outra ordem.
+Escolha o layout pelo nome. A lista usa a saída de get-layouts e o arquivo custom-layouts.json do FancyZones. Perfis antigos com UUID continuam válidos. O motor consulta o índice atual pelo modelo físico e pela resolução. Quando necessário, também compara a instância. O índice fica no cabeçalho de cada monitor em get-monitors. O Windows pode enumerar as telas em outra ordem.
 
 Se a identificação for ambígua ou o formato da saída mudar, o motor interrompe a troca de layouts e mantém as regras de posicionamento. O mesmo vale para erros da CLI. Layouts que a CLI já aplicou permanecem ativos. Verifique o status e reaplique o perfil depois de corrigir o problema.
 

@@ -61,7 +61,7 @@
        </Border>
       </ControlTemplate></ToggleButton.Template>
      </ToggleButton>
-     <ContentPresenter Margin="10,4,30,4" IsHitTestVisible="False" VerticalAlignment="Center" Content="{TemplateBinding SelectionBoxItem}" ContentTemplate="{TemplateBinding SelectionBoxItemTemplate}"/>
+     <TextBlock Margin="10,4,30,4" IsHitTestVisible="False" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" Text="{Binding SelectionBoxItem, RelativeSource={RelativeSource TemplatedParent}}"/>
      <Popup x:Name="PART_Popup" Placement="Bottom" IsOpen="{TemplateBinding IsDropDownOpen}" AllowsTransparency="True">
       <Border Background="#233144" CornerRadius="6" Padding="4" MinWidth="{Binding ActualWidth,RelativeSource={RelativeSource TemplatedParent}}">
        <ScrollViewer MaxHeight="280"><ItemsPresenter/></ScrollViewer>
@@ -108,13 +108,20 @@
   <Border Background="#0B111B" Padding="18,26,18,20">
    <DockPanel>
     <StackPanel DockPanel.Dock="Top">
-     <StackPanel Orientation="Horizontal" Margin="5,0,0,32">
+     <StackPanel Orientation="Horizontal" Margin="5,0,0,20">
       <Grid Width="40" Height="34">
        <Rectangle RadiusX="4" RadiusY="4" Stroke="#6081FF" StrokeThickness="3" Margin="1,2,11,12"/>
        <Rectangle RadiusX="4" RadiusY="4" Stroke="#5BE3CD" Fill="#112B33" StrokeThickness="3" Margin="11,11,1,3"/>
       </Grid>
       <TextBlock FontSize="25" FontWeight="Bold" Margin="10,0,0,0">Tela<Run Foreground="{StaticResource Mint}">Flow</Run></TextBlock>
+      <TextBlock x:Name="VersionLabel" FontSize="11" Foreground="{StaticResource Muted}" Margin="7,13,0,0"/>
      </StackPanel>
+     <Button x:Name="HomeButton" Click="ShowHome" Margin="0,0,0,15" Padding="0,11">
+      <StackPanel Orientation="Horizontal" Width="180">
+       <TextBlock FontFamily="Segoe Fluent Icons" Text="&#xE80F;" FontSize="16" Margin="0,2,12,0"/>
+       <TextBlock Text="Início"/>
+      </StackPanel>
+     </Button>
      <DockPanel Margin="6,0,0,10">
       <Button DockPanel.Dock="Right" Style="{StaticResource Icon}" Content="&#xE74B;" ToolTip="Diminuir prioridade" Click="Down"/>
       <Button DockPanel.Dock="Right" Style="{StaticResource Icon}" Content="&#xE74A;" ToolTip="Aumentar prioridade" Click="Up"/>
@@ -161,6 +168,39 @@
      </StackPanel>
     </DockPanel>
    </Border>
+   <Grid>
+   <ScrollViewer x:Name="Home" VerticalScrollBarVisibility="Auto">
+    <StackPanel Margin="32,34,32,24" MaxWidth="920">
+     <TextBlock Style="{StaticResource Caption}" Foreground="{StaticResource Mint}" Text="INÍCIO"/>
+     <TextBlock Text="Suas janelas, no monitor certo" FontSize="29" FontWeight="SemiBold" Margin="0,6,0,10" TextWrapping="Wrap"/>
+     <TextBlock Text="O TelaFlow reconhece as telas ativas e organiza seus aplicativos conforme o perfil escolhido. Você pode reservar uma tela para jogar e abrir o navegador e as conversas na outra." Foreground="{StaticResource Muted}" FontSize="15" LineHeight="23" TextWrapping="Wrap"/>
+     <Border Margin="0,24,0,26" Padding="22" CornerRadius="14" BorderThickness="1" BorderBrush="#304659">
+      <Border.Background><LinearGradientBrush StartPoint="0,0" EndPoint="1,1"><GradientStop Color="#1B2C44" Offset="0"/><GradientStop Color="#122B33" Offset="1"/></LinearGradientBrush></Border.Background>
+      <DockPanel>
+       <Viewbox DockPanel.Dock="Right" Width="200" Margin="16,0,0,0">
+        <Canvas Width="250" Height="136">
+         <Path Stroke="#7C97F5" StrokeThickness="5" Data="M74 102 V120 M46 120 H102"/>
+         <Rectangle Canvas.Top="11" Canvas.Left="2" Width="146" Height="92" Stroke="#829EFF" StrokeThickness="4" Fill="#131F33" RadiusX="7" RadiusY="7"/>
+         <Rectangle Canvas.Top="23" Canvas.Left="14" Width="122" Height="68" Fill="#314775" RadiusX="3" RadiusY="3"/>
+         <Path Stroke="#59DDC7" StrokeThickness="4" Data="M200 98 V113 M181 113 H219"/>
+         <Rectangle Canvas.Left="158" Canvas.Top="33" Width="88" Height="65" Stroke="#59DDC7" StrokeThickness="4" Fill="#12212B" RadiusX="6" RadiusY="6"/>
+         <Path Fill="#32887D" Data="M167 42 H237 V62 H167 Z M167 67 H199 V89 H167 Z M204 67 H237 V89 H204 Z"/>
+        </Canvas>
+       </Viewbox>
+       <StackPanel>
+        <TextBlock Style="{StaticResource Caption}" Text="TELAS ATIVAS" Foreground="{StaticResource Mint}"/>
+        <TextBlock x:Name="HomeDisplays" FontSize="17" FontWeight="SemiBold" Margin="0,8,0,16" TextWrapping="Wrap"/>
+        <Button x:Name="ResumeButton" Click="ResumeProfile" HorizontalAlignment="Left" Content="Editar perfil" Background="{StaticResource Mint}" Foreground="#072B2C"/>
+       </StackPanel>
+      </DockPanel>
+     </Border>
+     <TextBlock Style="{StaticResource Heading}" Text="Como começar" Margin="0,0,0,15"/>
+     <StackPanel x:Name="Tips"/>
+     <Border Margin="0,6,0,0" CornerRadius="9" Background="#182535" Padding="16,12">
+      <TextBlock TextWrapping="Wrap" Foreground="{StaticResource Muted}" LineHeight="21">Use <Run FontWeight="SemiBold" Foreground="{StaticResource Mint}">Win + P</Run> para alternar as telas ativas. Ao fechar a janela do TelaFlow, ele continua na bandeja do Windows.</TextBlock>
+     </Border>
+    </StackPanel>
+   </ScrollViewer>
    <ScrollViewer x:Name="Editor" VerticalScrollBarVisibility="Auto">
     <StackPanel Margin="28,25,28,18">
      <TextBlock Style="{StaticResource Caption}" Foreground="{StaticResource Mint}" Text="EDITAR PERFIL"/>
@@ -175,7 +215,7 @@
      </DockPanel>
      <TextBlock Text="Marque as telas que devem estar ativas juntas para usar este perfil." Foreground="{StaticResource Muted}" Margin="0,4,0,14" TextWrapping="Wrap"/>
      <UniformGrid x:Name="Screens" Columns="2" Margin="-5,0,-5,0"/>
-     <TextBlock Text="FancyZones aceita um modelo (ex. columns) ou UUID. Em branco, mantém o layout atual." Foreground="{StaticResource Muted}" FontSize="12" Margin="0,3,0,18" TextWrapping="Wrap"/>
+     <TextBlock Text="Escolha um layout por tela. Depois de criar um layout no FancyZones, clique em Verificar para atualizar a lista." Foreground="{StaticResource Muted}" FontSize="12" Margin="0,3,0,18" TextWrapping="Wrap"/>
      <Border Background="#152232" BorderBrush="#2B4056" BorderThickness="1" CornerRadius="9" Padding="12,10" Margin="0,-6,0,18">
       <DockPanel>
        <StackPanel Orientation="Horizontal" DockPanel.Dock="Right" VerticalAlignment="Center" Margin="10,0,0,0">
@@ -196,8 +236,8 @@
       <TextBlock Text="Apps sem regra" Width="130" VerticalAlignment="Center" Foreground="{StaticResource Muted}"/>
       <ComboBox x:Name="DefaultTarget" SelectionChanged="DefaultChanged"/>
      </DockPanel>
-     <Grid Margin="0,0,38,6">
-      <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition/><ColumnDefinition/></Grid.ColumnDefinitions>
+     <Grid Margin="0,0,96,6">
+      <Grid.ColumnDefinitions><ColumnDefinition Width="1.35*"/><ColumnDefinition/><ColumnDefinition/></Grid.ColumnDefinitions>
       <TextBlock Style="{StaticResource Caption}" Text="EXECUTÁVEL"/>
       <TextBlock Style="{StaticResource Caption}" Grid.Column="1" Text="DESTINO"/>
       <TextBlock Style="{StaticResource Caption}" Grid.Column="2" Text="POSIÇÃO"/>
@@ -205,6 +245,7 @@
      <StackPanel x:Name="Rules"/>
     </StackPanel>
    </ScrollViewer>
+   </Grid>
   </DockPanel>
  </Grid>
 </Window>

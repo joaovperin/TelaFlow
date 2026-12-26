@@ -49,10 +49,17 @@ internal class Program
         Check(FancyZones.InstallationStatus(false, false, false).Contains("não encontrado"), "instalação ausente");
         Check(FancyZones.InstallationStatus(true, false, false).Contains("ative"), "FancyZones inativo");
         Check(FancyZones.InstallationStatus(true, true, false).Contains("CLI ausente"), "CLI indisponível");
+        var id = Guid.NewGuid();
+        var custom = System.Text.Json.JsonSerializer.Serialize(new Dictionary<string, object>
+            { ["custom-layouts"] = new[] { new { uuid = id.ToString("B"), name = "Criação" } } });
+        var layouts = FancyZones.ParseLayouts($"[T3] columns\r\n[1] Test\n    UUID: {id:B}", custom);
+        Check(layouts.Count == 2 && layouts[id.ToString()] == "Criação" && layouts["columns"] == "Colunas", "layouts por nome e UUID normalizado");
+        Check(FancyZones.ParseLayouts("", "{").Count == 6, "modelos sem PowerToys ou JSON válido");
         if (args.Contains("--check-live"))
         {
             var live = FancyZones.CheckInstallation().GetAwaiter().GetResult();
             Check(live.Ready, live.Message);
+            Check(FancyZones.Layouts().GetAwaiter().GetResult().ContainsKey("priority-grid"), "layouts locais");
         }
         if (args.Contains("--preview"))
         {
@@ -66,13 +73,46 @@ internal class Program
                 window.Dispatcher.Invoke(() => { }, System.Windows.Threading.DispatcherPriority.Background);
                 System.Threading.Thread.Sleep(25);
             }
-            window.UpdateLayout();
-            var image = new RenderTargetBitmap(1120, 820, 96, 96, System.Windows.Media.PixelFormats.Pbgra32);
-            image.Render(window);
-            var png = new PngBitmapEncoder();
-            png.Frames.Add(BitmapFrame.Create(image));
-            using var output = File.Create("preview.png");
-            png.Save(output);
+            void Render(string path)
+            {
+                window.UpdateLayout();
+                var image = new RenderTargetBitmap(1120, 820, 96, 96, System.Windows.Media.PixelFormats.Pbgra32);
+                image.Render(window);
+                var png = new PngBitmapEncoder();
+                png.Frames.Add(BitmapFrame.Create(image));
+                using var output = File.Create(path);
+                png.Save(output);
+            }
+            Render("preview.png");
+            var sidebar = (System.Windows.Controls.ListBox)window.FindName("Sidebar");
+            Check(sidebar.SelectedIndex == -1, "início");
+            sidebar.SelectedIndex = 0;
+            Render("preview-editor.png");
+            var profile = (Profile)sidebar.SelectedItem;
+            var rules = (System.Windows.Controls.StackPanel)window.FindName("Rules");
+            var row = (System.Windows.Controls.Grid)rules.Children[0];
+            var buttons = (System.Windows.Controls.StackPanel)row.Children[3];
+            var first = profile.Rules[0];
+            buttons.Children[1].RaiseEvent(new System.Windows.RoutedEventArgs(System.Windows.Controls.Button.ClickEvent));
+            Check(profile.Rules[1] == first, "descer regra");
+            var screens = (System.Windows.Controls.Primitives.UniformGrid)window.FindName("Screens");
+            var card = (System.Windows.Controls.Border)screens.Children[0];
+            var field = (System.Windows.Controls.DockPanel)((System.Windows.Controls.StackPanel)card.Child).Children[1];
+            var combo = (System.Windows.Controls.ComboBox)field.Children[1];
+            combo.SelectedValue = "columns";
+            Check(profile.Screens[0].Layout == "columns", "seleção de layout na tela");
+            var picker = new AppPicker { Owner = window, ShowActivated = false, ShowInTaskbar = false };
+            picker.Show();
+            var reload = (System.Windows.Controls.Button)picker.FindName("Reload");
+            limit = DateTime.UtcNow.AddSeconds(10);
+            while (!reload.IsEnabled && DateTime.UtcNow < limit)
+            {
+                window.Dispatcher.Invoke(() => { }, System.Windows.Threading.DispatcherPriority.Background);
+                System.Threading.Thread.Sleep(30);
+            }
+            var list = (System.Windows.Controls.ListBox)picker.FindName("Processes");
+            Check(list.Items.Count > 0, "processos da sessão");
+            picker.Close();
             app.Shutdown();
         }
     }

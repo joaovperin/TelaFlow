@@ -1,4 +1,4 @@
-﻿# Backlog do TelaFlow
+# Backlog do TelaFlow
 
 Sugestões para avaliação. A ordem indica uma proposta de prioridade.
 
@@ -19,12 +19,13 @@ Sugestões para avaliação. A ordem indica uma proposta de prioridade.
 - [ ] Salvar e restaurar posição, tamanho e estado de todas as janelas por conjunto de telas. Diferenciar várias janelas do mesmo aplicativo.
 - [ ] Permitir políticas específicas para janelas maximizadas, minimizadas e de jogos em tela cheia.
 - [ ] Incluir regras por classe, título e caminho com ordem de precedência explícita.
-- [ ] Escolher aplicativos em execução e arquivos .exe sem digitar o nome do processo.
+- [x] Escolher aplicativos em execução e arquivos .exe sem digitar o nome do processo.
 
 ## Editor e integração
 
 - [ ] Exibir miniaturas das telas e permitir montar posições por arrastar e soltar, com proporções livres.
-- [ ] Listar layouts do FancyZones na interface e permitir vincular aplicativos a zonas numeradas de layouts personalizados.
+- [x] Listar layouts do FancyZones na interface.
+- [ ] Permitir vincular aplicativos a zonas numeradas de layouts personalizados.
 - [ ] Exportar e importar perfis com versão de esquema, validação e remapeamento de telas.
 - [ ] Adicionar testes automatizados de interface e uma matriz de máquinas virtuais para DPI e reconexão.
 - [ ] Avaliar instalador assinado, atualizações opcionais e publicação no GitHub após escolha de licença.

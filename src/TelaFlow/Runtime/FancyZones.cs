@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using System.Text.Json;
 using System.Text.RegularExpressions;
 using System.Threading;
 using System.Threading.Tasks;
@@ -7,6 +8,81 @@ namespace TelaFlow;
 
 internal static class FancyZones
 {
+    private static readonly Dictionary<string, string> Templates = new(StringComparer.OrdinalIgnoreCase)
+    {
+        ["blank"] = "Em branco",
+        ["focus"] = "Foco",
+        ["columns"] = "Colunas",
+        ["rows"] = "Linhas",
+        ["grid"] = "Grade",
+        ["priority-grid"] = "Grade de prioridade"
+    };
+
+    internal static async Task<Dictionary<string, string>> Layouts()
+    {
+        var output = "";
+        var custom = "";
+        try
+        {
+            if (LocateCli() is { } cli)
+                output = await Run(cli, CancellationToken.None, "get-layouts");
+        }
+        catch (Exception) { /* The CLI is optional. Offer built-in layouts when offline. */ }
+
+        try
+        {
+            var path = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+                "Microsoft", "PowerToys", "FancyZones", "custom-layouts.json");
+            if (File.Exists(path)) custom = await File.ReadAllTextAsync(path);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { }
+        return ParseLayouts(output, custom);
+    }
+
+    internal static Dictionary<string, string> ParseLayouts(string cliOutput, string customJson)
+    {
+        var choices = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+        foreach (Match match in Regex.Matches(cliOutput, @"(?m)^\[T\d+\] +([a-zA-Z][a-zA-Z0-9-]{0,48})[ \t]*\r?$"))
+        {
+            var key = match.Groups[1].Value.ToLowerInvariant();
+            choices[key] = Templates.GetValueOrDefault(key, key);
+        }
+        if (choices.Count == 0)
+            foreach (var pair in Templates) choices.Add(pair.Key, pair.Value);
+
+        void AddCustom(string id, string name)
+        {
+            if (Guid.TryParse(id, out var guid) && !string.IsNullOrWhiteSpace(name))
+                choices[guid.ToString()] = name.Trim();
+        }
+        foreach (Match match in Regex.Matches(cliOutput, @"(?m)^\[\d+\] +([^\r\n]+)\r?\n[ \t]*UUID:[ \t]*(\S+)"))
+            AddCustom(match.Groups[2].Value, match.Groups[1].Value);
+
+        // Prefer the UTF-8 name on disk when CLI output has lost non-ASCII characters.
+        if (!string.IsNullOrWhiteSpace(customJson))
+        {
+            try
+            {
+                using var json = JsonDocument.Parse(customJson);
+                if (json.RootElement.ValueKind == JsonValueKind.Object &&
+                    json.RootElement.TryGetProperty("custom-layouts", out var items) && items.ValueKind == JsonValueKind.Array)
+                {
+                    foreach (var item in items.EnumerateArray())
+                        if (item.ValueKind == JsonValueKind.Object &&
+                            item.TryGetProperty("uuid", out var id) && id.ValueKind == JsonValueKind.String &&
+                            item.TryGetProperty("name", out var name) && name.ValueKind == JsonValueKind.String)
+                            AddCustom(id.GetString()!, name.GetString()!);
+                }
+            }
+            catch (JsonException) { /* A partially written file should not hide CLI results. */ }
+        }
+
+        foreach (var group in choices.GroupBy(pair => pair.Value, StringComparer.OrdinalIgnoreCase).Where(g => g.Count() > 1))
+            foreach (var pair in group)
+                if (Guid.TryParse(pair.Key, out _)) choices[pair.Key] = $"{pair.Value} · {pair.Key[..8]}";
+        return choices;
+    }
+
     internal static async Task<string> Apply(Profile profile, Display[] displays, CancellationToken token)
     {
         var requested = profile.Screens.Where(s => !string.IsNullOrWhiteSpace(s.Layout)).ToList();
