@@ -1,0 +1,45 @@
+name: TelaFlow release
+
+on:
+  push:
+    branches: [main]
+
+permissions:
+  contents: write
+
+concurrency:
+  group: telaflow-stable
+  queue: max
+
+jobs:
+  release:
+    if: github.repository == 'joaovperin/TelaFlow' && !github.event.deleted
+    runs-on: windows-latest
+    timeout-minutes: 25
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          dotnet-version: '10.0.x'
+      - name: Testar selecao da versao
+        run: ./scripts/test-release.ps1
+      - name: Resolver versao
+        id: plan
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: ./scripts/release.ps1 -Stage Plan
+      - name: Compilar, testar e empacotar
+        if: steps.plan.outputs.version != ''
+        run: ./scripts/build.ps1 -Publish
+      - name: Conferir e publicar
+        if: steps.plan.outputs.version != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_VERSION: ${{ steps.plan.outputs.version }}
+        run: ./scripts/release.ps1 -Stage Publish

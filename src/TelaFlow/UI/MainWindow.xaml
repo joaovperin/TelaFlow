@@ -140,6 +140,7 @@
      <Button DockPanel.Dock="Right" Click="ApplyNow" Content="Salvar e aplicar" Foreground="#072B2C" Background="{StaticResource Mint}" Margin="10,0,0,0"/>
      <Button DockPanel.Dock="Right" Click="SaveOnly" Content="Salvar"/>
      <StackPanel VerticalAlignment="Center" Margin="0,0,10,0">
+      <TextBlock x:Name="UpdateStatus" FontSize="12" Foreground="{StaticResource Mint}" TextWrapping="Wrap"/>
       <TextBlock x:Name="Feedback" FontSize="12" Foreground="{StaticResource Mint}"/>
       <TextBlock x:Name="StatusLine" FontSize="12" Foreground="{StaticResource Muted}" TextWrapping="Wrap" MaxHeight="50" ToolTip="{Binding Text, RelativeSource={RelativeSource Self}}"/>
      </StackPanel>

@@ -10,6 +10,14 @@ public partial class MainWindow : Window
 {
     readonly IController controller;
     readonly Settings draft;
+    string baseline = "";
+    string Snapshot() => System.Text.Json.JsonSerializer.Serialize(new
+    {
+        draft.Profiles, Startup.IsChecked, Enabled = EnabledSwitch.IsChecked, Mode.SelectedIndex,
+        Selected = Mode.SelectedIndex == 1 ? current.Id : ""
+    });
+    internal bool Editing => !IsEnabled || System.Windows.Application.Current.Windows.Count > 1 || Snapshot() != baseline;
+    internal void UpdateMessage(string message) => UpdateStatus.Text = message;
     readonly Dictionary<string, string> known = new();
     Dictionary<string, string> layouts = new();
     readonly DispatcherTimer timer = new() { Interval = TimeSpan.FromSeconds(1) };
@@ -49,6 +57,7 @@ public partial class MainWindow : Window
         AddTip("02", "Escolha os aplicativos", "Em Nova regra, use a pasta para escolher um processo aberto ou procurar um arquivo .exe. Defina o monitor e a posição da janela.");
         AddTip("03", "Teste antes de automatizar", "Com a automação desligada, clique em Salvar e aplicar para testar uma vez. Depois, ative Automação e salve para organizar novas janelas.");
         ShowHome(this, new RoutedEventArgs());
+        baseline = Snapshot();
         timer.Tick += (_, _) => RefreshState();
         IsVisibleChanged += (_, _) => { timer.IsEnabled = IsVisible; if (IsVisible) RefreshState(); };
     }
@@ -404,6 +413,7 @@ public partial class MainWindow : Window
             draft.Automatic = Mode.SelectedIndex == 0;
             draft.SelectedId = current.Id;
             controller.Save(Profiles.Copy(draft));
+            baseline = Snapshot();
             if (apply) controller.Apply();
             Feedback.Text = apply ? "Configuração salva • Aplicação solicitada" : "Configuração salva";
             feedbackUntil = DateTime.UtcNow.AddSeconds(4);

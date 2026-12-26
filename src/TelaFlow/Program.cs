@@ -53,6 +53,7 @@ internal static class Program
     [STAThread]
     public static void Main(string[] args)
     {
+        if (args.FirstOrDefault() == "--install") { AutoUpdate.Install(args); return; }
         using var single = new Mutex(true, @"Local\TelaFlow.Instance", out bool first);
         using var show = new EventWaitHandle(false, EventResetMode.AutoReset, @"Local\TelaFlow.Show");
         if (!first) { show.Set(); return; }
@@ -90,14 +91,27 @@ internal static class Program
                 Visible = true
             };
             tray.DoubleClick += (_, _) => Open();
+            using var lifetime = new CancellationTokenSource();
+            app.Exit += (_, _) => lifetime.Cancel();
+            void Notice(string message)
+            {
+                window.UpdateMessage(message);
+                tray.ShowBalloonTip(6000, "TelaFlow", message, Forms.ToolTipIcon.Info);
+            }
             var listener = ThreadPool.RegisterWaitForSingleObject(show,
                 (_, _) => app.Dispatcher.BeginInvoke((Action)Open), null, Timeout.Infinite, false);
             if (!args.Contains("--tray")) Open();
+            app.Dispatcher.BeginInvoke(new Action(() =>
+            {
+                AutoUpdate.Confirm(args, Notice);
+                _ = AutoUpdate.Watch(window, Notice, () => { exiting = true; app.Shutdown(); }, lifetime.Token);
+            }));
             app.Run();
             listener.Unregister(null);
         }
         catch (Exception error)
         {
+            if (args.FirstOrDefault() == "--updated") { Environment.ExitCode = 1; return; }
             MessageBox.Show($"Falha ao abrir o TelaFlow. {error.Message}\n\nConfiguração em %LOCALAPPDATA%\\TelaFlow.",
                 "TelaFlow", MessageBoxButton.OK, MessageBoxImage.Error);
         }

@@ -3,13 +3,15 @@ using System.Diagnostics;
 using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Input;
+using System.Windows.Interop;
+using System.Windows.Media.Imaging;
 using Microsoft.Win32;
 
 namespace TelaFlow;
 
 public partial class AppPicker : Window
 {
-    private sealed record Entry(string Name, bool HasWindow)
+    internal sealed record Entry(string Name, bool HasWindow, BitmapSource AppIcon)
     {
         public string Status => HasWindow ? "Com janela" : "Em segundo plano";
     }
@@ -21,13 +23,36 @@ public partial class AppPicker : Window
     {
         InitializeComponent();
         Scope.ItemsSource = new[] { "Todos", "Só abertos", "Segundo plano" };
-        Scope.SelectedIndex = 0;
+        Scope.SelectedIndex = 1;
         Scope.SelectionChanged += Filter;
+    }
+
+    private static BitmapSource ReadIcon(System.Drawing.Icon icon)
+    {
+        var image = Imaging.CreateBitmapSourceFromHIcon(icon.Handle, Int32Rect.Empty, BitmapSizeOptions.FromEmptyOptions());
+        image.Freeze();
+        return image;
+    }
+
+    private static BitmapSource GetAppIcon(string? path, BitmapSource fallback)
+    {
+        if (string.IsNullOrEmpty(path)) return fallback;
+        try
+        {
+            using var icon = System.Drawing.Icon.ExtractIcon(path, 0, 32);
+            if (icon != null) return ReadIcon(icon);
+        }
+        catch (Exception e) when (e is Win32Exception or IOException or ArgumentException or
+            UnauthorizedAccessException or NotSupportedException or System.Runtime.InteropServices.ExternalException)
+        {
+            // O executável pode ter sido removido ou estar inacessível.
+        }
+        return fallback;
     }
 
     private static Entry[] Enumerate()
     {
-        var names = new Dictionary<string, bool>(StringComparer.OrdinalIgnoreCase);
+        var names = new Dictionary<string, (bool HasWindow, string? Path)>(StringComparer.OrdinalIgnoreCase);
         using var self = Process.GetCurrentProcess();
         var session = self.SessionId;
         foreach (var process in Process.GetProcesses())
@@ -38,7 +63,11 @@ public partial class AppPicker : Window
                 {
                     if (process.Id == self.Id || process.SessionId != session) continue;
                     var name = process.ProcessName + ".exe";
-                    names[name] = names.GetValueOrDefault(name) || process.MainWindowHandle != 0;
+                    var previous = names.GetValueOrDefault(name);
+                    var hasWindow = previous.HasWindow || process.MainWindowHandle != 0;
+                    names[name] = (hasWindow, previous.Path);
+                    if (previous.Path == null || (hasWindow && !previous.HasWindow))
+                        names[name] = (hasWindow, process.MainModule?.FileName ?? previous.Path);
                 }
                 catch (Exception e) when (e is InvalidOperationException or Win32Exception or NotSupportedException)
                 {
@@ -46,7 +75,8 @@ public partial class AppPicker : Window
                 }
             }
         }
-        return names.Select(pair => new Entry(pair.Key, pair.Value))
+        var fallback = ReadIcon(System.Drawing.SystemIcons.Application);
+        return names.Select(pair => new Entry(pair.Key, pair.Value.HasWindow, GetAppIcon(pair.Value.Path, fallback)))
             .OrderByDescending(item => item.HasWindow)
             .ThenBy(item => item.Name, StringComparer.CurrentCultureIgnoreCase).ToArray();
     }

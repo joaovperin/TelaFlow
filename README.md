@@ -24,7 +24,7 @@ Os modelos iniciais contemplam Firefox, Chrome, Edge, Spotify, Discord e duas va
 4. Para fixar um perfil, selecione **Manual**, escolha o perfil e salve. Todas as telas exigidas precisam estar ativas. Em modo automático, use as setas para ordenar perfis com as mesmas telas.
 5. **Iniciar com o Windows** é opcional e usa o registro de inicialização do usuário atual. Desative e salve antes de mover o executável. Fechar a janela mantém o app na bandeja. Dê dois cliques no ícone para voltar ou use o menu **Sair** para encerrar.
 
-Use **Novo perfil** ou o botão de duplicar. Clique no título para renomear. Em **Nova regra**, clique na pasta ao lado do executável. Filtre por **Todos**, **Só abertos** (com janela principal) ou **Segundo plano** (sem janela principal). O filtro e a busca continuam ativos ao atualizar a lista. Pesquise um processo aberto ou clique em **Procurar .exe…** para navegar pelo Explorador de Arquivos. Também é possível digitar o nome. A regra guarda somente o nome do arquivo. Escolha o destino e a posição. Use as setas para mudar a ordem das regras e clique em **Salvar**. A ordem é visual, pois cada aplicativo tem uma regra por perfil.
+Use **Novo perfil** ou o botão de duplicar. Clique no título para renomear. Em **Nova regra**, clique na pasta ao lado do executável. O seletor inicia em **Só abertos** (com janela principal). Use **Todos** ou **Segundo plano** (sem janela principal) para ampliar ou mudar a busca. Os ícones vêm dos executáveis, com um ícone padrão para os indisponíveis. O filtro e a busca continuam ativos ao atualizar a lista. Pesquise um processo aberto ou clique em **Procurar .exe…** para navegar pelo Explorador de Arquivos. Também é possível digitar o nome. A regra guarda somente o nome do arquivo. Escolha o destino e a posição. Use as setas para mudar a ordem das regras e clique em **Salvar**. A ordem é visual, pois cada aplicativo tem uma regra por perfil.
 
 ![Regras e layouts do editor](docs/editor.png)
 
@@ -50,6 +50,12 @@ Escolha no cartão de cada tela um modelo ou layout personalizado pelo nome. **V
 - O aplicativo usa a área de trabalho estendida do Windows. Não cria desktops virtuais independentes nem impede que um jogo perca o foco ao clicar em outro aplicativo.
 - Janelas minimizadas, de sistema ou em tela cheia podem ser ignoradas. Processos elevados podem impedir a movimentação. Ver [detecção e posicionamento](docs/native.md) e [automação](docs/runtime.md).
 
+## Atualizações automáticas
+
+Baixe o [TelaFlow.exe da última versão](https://github.com/joaovperin/TelaFlow/releases/latest/download/TelaFlow.exe) e mantenha esse nome em uma pasta com permissão de gravação. Desde a versão 1.2.0, o executável portátil consulta o GitHub ao abrir e a cada seis horas. Só versões estáveis superiores são instaladas. O app avisa pela bandeja e pela janela antes de reiniciar. Salve edições pendentes para liberar a atualização.
+
+O cliente confere a origem, o tamanho, a versão interna e o SHA-256 informado pelo GitHub. Essa verificação depende da segurança do repositório e não inclui uma assinatura independente do editor. Os perfis ficam separados do executável. A pasta `.telaflow-update` mantém a cópia anterior em `previous.exe`. Se a nova versão encerrar antes de confirmar a inicialização, o auxiliar tenta restaurar a anterior e evita repetir aquela versão. Para recuperação manual, saia do programa e copie o backup para o lugar do executável.
+
 ## Desenvolvimento
 
 Use o SDK .NET 10 para Windows x64 no PATH ou em `.tools\dotnet`. Execute na raiz.
@@ -60,4 +66,4 @@ powershell -NoProfile -File scripts/build.ps1 -Publish
 
 O script compila, executa os testes e publica em `artifacts\TelaFlow`. Sem `-Publish`, apenas compila e testa. O projeto não depende de pacotes externos para a interface. Para gerar a prévia com monitores simulados, execute `dotnet run --project tests -c Release -- --preview` e revise `preview.png` e `preview-editor.png` antes de atualizar as imagens em docs.
 
-Consulte [AGENTS.md](AGENTS.md) e o [backlog](backlog.md). O Git é local. A escolha de licença e a publicação ficam para o responsável pelo projeto.
+Consulte [AGENTS.md](AGENTS.md), o [guia de releases](docs/releases.md) e o [backlog](backlog.md).

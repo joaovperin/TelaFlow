@@ -8,3 +8,4 @@ artifacts/
 profiles.local.json
 /preview.png
 /preview-editor.png
+**/.telaflow-update/

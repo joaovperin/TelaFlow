@@ -1,4 +1,4 @@
-﻿using System.IO;
+using System.IO;
 using TelaFlow;
 using System.Drawing;
 using System.Windows.Media.Imaging;
@@ -14,6 +14,7 @@ internal class Program
     [STAThread]
     static void Main(string[] args)
     {
+        ReleaseTests.Run();
         var config = Profiles.Create([]);
         Profiles.Validate(config);
         var a = new Display("AUS32E0", "ASUS VG32VQ1B", "DISPLAY1", true, 0, 0, 2560, 1440);
@@ -88,6 +89,7 @@ internal class Program
             Render("preview.png");
             var sidebar = (System.Windows.Controls.ListBox)window.FindName("Sidebar");
             Check(sidebar.SelectedIndex == -1, "início");
+            Check(!window.Editing, "atualização sem rascunho");
             sidebar.SelectedIndex = 0;
             Render("preview-editor.png");
             var profile = (Profile)sidebar.SelectedItem;
@@ -97,6 +99,7 @@ internal class Program
             var first = profile.Rules[0];
             buttons.Children[1].RaiseEvent(new System.Windows.RoutedEventArgs(System.Windows.Controls.Button.ClickEvent));
             Check(profile.Rules[1] == first, "descer regra");
+            Check(window.Editing, "adiar atualização com edições pendentes");
             var screens = (System.Windows.Controls.Primitives.UniformGrid)window.FindName("Screens");
             var card = (System.Windows.Controls.Border)screens.Children[0];
             var field = (System.Windows.Controls.DockPanel)((System.Windows.Controls.StackPanel)card.Child).Children[1];
@@ -113,9 +116,13 @@ internal class Program
                 System.Threading.Thread.Sleep(30);
             }
             var list = (System.Windows.Controls.ListBox)picker.FindName("Processes");
-            Check(list.Items.Count > 0, "processos da sessão");
             var scope = (System.Windows.Controls.ComboBox)picker.FindName("Scope");
             var search = (System.Windows.Controls.TextBox)picker.FindName("Search");
+            Check(scope.SelectedIndex == 1 && list.Items.Cast<AppPicker.Entry>().All(item => item.HasWindow), "inicia em Só abertos");
+            scope.SelectedIndex = 0;
+            Check(list.Items.Count > 0, "processos da sessão");
+            Check(list.Items.Cast<AppPicker.Entry>().All(item => item.AppIcon.IsFrozen && item.AppIcon.PixelWidth > 0),
+                "ícones disponíveis em todos os processos");
             var all = list.Items.Cast<object>().ToHashSet();
             scope.SelectedIndex = 1;
             var opened = list.Items.Cast<object>().ToHashSet();
