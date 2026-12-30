@@ -22,3 +22,7 @@ gh api repos/joaovperin/TelaFlow/releases/latest --jq '{tag_name,target_commitis
 - O runner instala o SDK e usa o mesmo script local para compilar, testar e gerar o executável. O PowerToys é dispensável na CI. O token temporário do GitHub recebe `contents: write` para criar a release e a tag. O workflow não requer um token pessoal.
 - A publicação permanece em rascunho até a versão do arquivo, o destino, o tamanho e o [SHA-256 calculado pelo GitHub](https://docs.github.com/en/rest/releases/assets) conferirem com o build. A versão só então é marcada como estável e atual. A checagem final confirma a tag no commit correto. A integridade pelo digest depende da confiança no repositório e no GitHub. Restrinja escrita em main, nos workflows e nas releases aos mantenedores autorizados.
 - Se o upload falhar, reexecute o workflow do mesmo commit. Ele pode substituir o artefato do próprio rascunho e concluir a publicação. Se já existir versão posterior, revise o rascunho antigo e publique uma correção com número superior. Preserve os artefatos estáveis distribuídos.
+
+## GitHub Pages
+
+O workflow [pages.yml](../.github/workflows/pages.yml) publica a página de divulgação (`site/`) no GitHub Pages de forma independente do `release.yml`. Ele roda apenas em pushes na `main` que alterem `site/`, `docs/preview.png`, `docs/editor.png` ou o próprio workflow, além de aceitar disparo manual (`workflow_dispatch`). Para ativar no repositório, configure **Settings → Pages → Build and deployment → Source: GitHub Actions**.

@@ -28,4 +28,5 @@ Sugestões para avaliação. A ordem indica uma proposta de prioridade.
 - [ ] Permitir vincular aplicativos a zonas numeradas de layouts personalizados.
 - [ ] Exportar e importar perfis com versão de esquema, validação e remapeamento de telas.
 - [ ] Adicionar testes automatizados de interface e uma matriz de máquinas virtuais para DPI e reconexão.
-- [ ] Avaliar instalador assinado, atualizações opcionais e publicação no GitHub após escolha de licença.
+- [x] Publicar executável portátil com atualizações automáticas via GitHub Releases.
+- [ ] Avaliar instalador assinado (Authenticode) e definir a licença do repositório.
