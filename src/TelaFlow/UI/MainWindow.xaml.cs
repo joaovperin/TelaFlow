@@ -34,6 +34,12 @@ public partial class MainWindow : Window
     Point? ruleDragStart;
     Rule? draggedRule;
     Border? ruleDropTarget;
+    ReleaseInfo? availableUpdate;
+    Action<string>? updateNotice;
+    Action? updateQuit;
+    System.Threading.CancellationToken updateToken;
+    bool checkingUpdates;
+    bool installingUpdate;
     static readonly Dictionary<string, string> Positions = new()
     {
         ["keep"] = "Manter tamanho",
@@ -51,7 +57,9 @@ public partial class MainWindow : Window
         this.controller = controller;
         draft = controller.Draft();
         InitializeComponent();
-        VersionLabel.Text = "v" + typeof(MainWindow).Assembly.GetName().Version!.ToString(3);
+        var versionText = "v" + typeof(MainWindow).Assembly.GetName().Version!.ToString(3);
+        VersionLabel.Text = versionText;
+        InstalledVersionText.Text = $"Versão instalada: {versionText}";
         Loaded += CheckPowerToys;
         Width = Math.Min(Width, SystemParameters.WorkArea.Width);
         Height = Math.Min(Height, SystemParameters.WorkArea.Height);
@@ -136,6 +144,90 @@ public partial class MainWindow : Window
         SettingsView.ScrollToTop();
         UpdatePowerToysBanner();
         RefreshState();
+    }
+
+    internal void ConfigureUpdater(Action<string> notice, Action quit, System.Threading.CancellationToken token)
+    {
+        updateNotice = notice;
+        updateQuit = quit;
+        updateToken = token;
+    }
+
+    internal void SetAvailableUpdate(ReleaseInfo? info)
+    {
+        availableUpdate = info;
+        if (info == null)
+        {
+            InstallUpdateButton.Visibility = Visibility.Collapsed;
+            return;
+        }
+        InstallUpdateButton.Content = $"Atualizar para v{info.Version}";
+        InstallUpdateButton.Visibility = Visibility.Visible;
+        SettingsUpdateStatus.Text = $"Nova versão v{info.Version} disponível. Ao atualizar, o TelaFlow será baixado, validado e reiniciado.";
+        SettingsUpdateStatus.Foreground = (Brush)FindResource("Mint");
+        UpdateStatus.Text = $"Nova versão v{info.Version} disponível em Configurações.";
+    }
+
+    internal void OpenSettingsAndCheckUpdates()
+    {
+        ShowSettings(this, new RoutedEventArgs());
+        CheckUpdatesClick(this, new RoutedEventArgs());
+    }
+
+    async void CheckUpdatesClick(object sender, RoutedEventArgs e)
+    {
+        if (checkingUpdates || installingUpdate) return;
+        checkingUpdates = true;
+        CheckUpdatesButton.IsEnabled = false;
+        SettingsUpdateStatus.Text = "Verificando atualizações…";
+        SettingsUpdateStatus.Foreground = (Brush)FindResource("Muted");
+        try
+        {
+            var info = await AutoUpdate.CheckAsync(updateToken);
+            if (info != null) SetAvailableUpdate(info);
+            else
+            {
+                SetAvailableUpdate(null);
+                SettingsUpdateStatus.Text = $"Você já está na versão mais recente (v{AutoUpdate.Current}).";
+                SettingsUpdateStatus.Foreground = (Brush)FindResource("Mint");
+            }
+        }
+        catch (Exception ex)
+        {
+            SettingsUpdateStatus.Text = ReleaseClient.DescribeError(ex);
+            SettingsUpdateStatus.Foreground = Brush("#FFCA80");
+        }
+        finally
+        {
+            checkingUpdates = false;
+            CheckUpdatesButton.IsEnabled = true;
+        }
+    }
+
+    async void InstallUpdateClick(object sender, RoutedEventArgs e)
+    {
+        if (availableUpdate == null || installingUpdate || checkingUpdates) return;
+        if (Editing)
+        {
+            SettingsUpdateStatus.Text = "Salve ou descarte as edições pendentes antes de atualizar.";
+            SettingsUpdateStatus.Foreground = Brush("#FFCA80");
+            return;
+        }
+        installingUpdate = true;
+        CheckUpdatesButton.IsEnabled = false;
+        InstallUpdateButton.IsEnabled = false;
+        SettingsUpdateStatus.Text = $"Baixando e validando v{availableUpdate.Version}… O TelaFlow vai reiniciar ao concluir.";
+        SettingsUpdateStatus.Foreground = (Brush)FindResource("Muted");
+        var error = await AutoUpdate.InstallChosenAsync(
+            availableUpdate, this, updateNotice ?? UpdateMessage, updateQuit ?? Close, updateToken);
+        if (error != null)
+        {
+            SettingsUpdateStatus.Text = error;
+            SettingsUpdateStatus.Foreground = Brush("#FFCA80");
+            installingUpdate = false;
+            CheckUpdatesButton.IsEnabled = true;
+            InstallUpdateButton.IsEnabled = true;
+        }
     }
 
     void ResumeProfile(object sender, RoutedEventArgs e) => Select(current);

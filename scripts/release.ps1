@@ -86,7 +86,14 @@ Invoke-TelaFlowGitHub release upload $tag $file.FullName --repo $repo --clobber
 $uploaded = Invoke-TelaFlowGitHub api $endpoint | ConvertFrom-Json
 Assert-TelaFlowAsset $uploaded $tag $sha $hash $file.Length
 if (!$uploaded.draft) { throw 'O rascunho já foi publicado.' }
-$published = Invoke-TelaFlowGitHub api $endpoint -X PATCH -F draft=false -f make_latest=true | ConvertFrom-Json
+$keepDraft = $env:RELEASE_DRAFT -eq 'true'
+$isPrerelease = $env:RELEASE_PRERELEASE -eq 'true'
+if ($keepDraft) {
+    Write-Host "Rascunho $tag mantido sem publicação ($($uploaded.html_url)) com SHA-256 $hash."
+    return
+}
+$makeLatest = if ($isPrerelease) { 'false' } else { 'true' }
+$published = Invoke-TelaFlowGitHub api $endpoint -X PATCH -F draft=false -F prerelease=$isPrerelease -f "make_latest=$makeLatest" | ConvertFrom-Json
 Assert-TelaFlowAsset $published $tag $sha $hash $file.Length
 $ref = Invoke-TelaFlowGitHub api "repos/$repo/git/ref/tags/$tag" | ConvertFrom-Json
 if ($published.draft -or $ref.object.sha -ne $sha) { throw 'Verifique a tag publicada.' }

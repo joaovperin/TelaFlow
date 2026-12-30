@@ -7,11 +7,14 @@ using TelaFlow;
 
 public static class ReleaseTests
 {
-    private sealed class GitHub(string? metadata, byte[] content) : HttpMessageHandler
+    private sealed class GitHub(string? metadata, byte[] content, HttpStatusCode? status = null) : HttpMessageHandler
     {
+        public int Downloads { get; private set; }
         protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
         {
+            if (status != null) return Task.FromResult(new HttpResponseMessage(status.Value));
             if (metadata == null) return Task.FromResult(new HttpResponseMessage(HttpStatusCode.NotFound));
+            if (request.RequestUri!.Host != "api.github.com") Downloads++;
             HttpContent body = request.RequestUri!.Host == "api.github.com"
                 ? new StringContent(metadata) : new ByteArrayContent(content);
             return Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK) { Content = body });
@@ -58,11 +61,27 @@ public static class ReleaseTests
                 catch (InvalidDataException) { }
                 if (directory.EnumerateFiles().Any()) throw new Exception("Arquivo inválido mantido.");
             }
+            var checkHandler = new GitHub(Metadata(), exe);
+            using (var checkClient = new HttpClient(checkHandler))
+            {
+                var info = ReleaseClient.CheckAsync(checkClient, Version.Parse("0.0.0"), CancellationToken.None).GetAwaiter().GetResult();
+                if (info == null || info.Version.ToString() != version || checkHandler.Downloads != 0)
+                    throw new Exception("CheckAsync baixou arquivo ou falhou nos metadados.");
+            }
+            using (var rateClient = new HttpClient(new GitHub(null, exe, HttpStatusCode.TooManyRequests)))
+            {
+                try
+                {
+                    ReleaseClient.CheckAsync(rateClient, Version.Parse("0.0.0"), CancellationToken.None).GetAwaiter().GetResult();
+                    throw new Exception("Rate limit ignorado.");
+                }
+                catch (HttpRequestException ex) when (ReleaseClient.DescribeError(ex).Contains("Limite")) { }
+            }
             var package = Fetch(Metadata());
             if (package?.Version.ToString() != version || package.Sha256 != sha ||
                 !File.ReadAllBytes(package.Path).SequenceEqual(exe))
                 throw new Exception("Falha na atualização simulada.");
-            Console.WriteLine("OK  GitHub simulado, elegibilidade, origem, tamanho, hash, versão e limpeza");
+            Console.WriteLine("OK  GitHub simulado, consulta sem download, rate limit, elegibilidade, origem, tamanho, hash, versão e limpeza");
         }
         finally { directory.Delete(true); }
     }

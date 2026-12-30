@@ -63,6 +63,21 @@ internal static class Program
     public static void Main(string[] args)
     {
         if (args.FirstOrDefault() == "--install") { AutoUpdate.Install(args); return; }
+        if (args.FirstOrDefault() == "--check-update")
+        {
+            var current = args.Length > 1 && Version.TryParse(args[1], out var v) ? v : AutoUpdate.Current;
+            try
+            {
+                var info = ReleaseClient.CheckAsync(current, CancellationToken.None).GetAwaiter().GetResult();
+                Console.WriteLine(info == null ? $"UP_TO_DATE v{current}" : $"UPDATE_AVAILABLE {info.Tag} {info.Size} {info.Sha256}");
+            }
+            catch (Exception ex)
+            {
+                Console.Error.WriteLine(ReleaseClient.DescribeError(ex));
+                Environment.ExitCode = 1;
+            }
+            return;
+        }
         using var single = new Mutex(true, @"Local\TelaFlow.Instance", out bool first);
         using var show = new EventWaitHandle(false, EventResetMode.AutoReset, @"Local\TelaFlow.Show");
         if (!first) { show.Set(); return; }
@@ -87,8 +102,12 @@ internal static class Program
             };
             app.SessionEnding += (_, _) => exiting = true;
             using var menu = new Forms.ContextMenuStrip();
+            var versionItem = new Forms.ToolStripMenuItem($"TelaFlow v{AutoUpdate.Current}") { Enabled = false };
+            menu.Items.Add(versionItem);
+            menu.Items.Add(new Forms.ToolStripSeparator());
             menu.Items.Add("Abrir TelaFlow", null, (_, _) => Open());
             menu.Items.Add("Aplicar perfil salvo agora", null, (_, _) => controller.Apply());
+            menu.Items.Add("Verificar atualizações", null, (_, _) => { Open(); window.OpenSettingsAndCheckUpdates(); });
             menu.Items.Add(new Forms.ToolStripSeparator());
             menu.Items.Add("Sair", null, (_, _) => { exiting = true; app.Shutdown(); });
             using var icon = System.Drawing.Icon.ExtractAssociatedIcon(Environment.ProcessPath!);
@@ -112,8 +131,9 @@ internal static class Program
             if (!args.Contains("--tray")) Open();
             app.Dispatcher.BeginInvoke(new Action(() =>
             {
+                window.ConfigureUpdater(Notice, () => { exiting = true; app.Shutdown(); }, lifetime.Token);
                 AutoUpdate.Confirm(args, Notice);
-                _ = AutoUpdate.Watch(window, Notice, () => { exiting = true; app.Shutdown(); }, lifetime.Token);
+                _ = AutoUpdate.Watch(window, Notice, lifetime.Token);
             }));
             app.Run();
             listener.Unregister(null);
