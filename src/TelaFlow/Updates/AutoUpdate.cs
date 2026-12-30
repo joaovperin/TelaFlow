@@ -13,54 +13,95 @@ internal static class AutoUpdate
     private static string Self => Environment.ProcessPath!;
     private static string Event(string id) => @"Local\TelaFlow.Update." + id;
     private static string Dir => Path.Combine(AppContext.BaseDirectory, Stage);
+    private static readonly SemaphoreSlim Gate = new(1, 1);
+    private static Version? notifiedVersion;
 
-    public static async Task Watch(MainWindow window, Action<string> notice, Action quit, CancellationToken token)
+    internal static bool CanSelfUpdate() =>
+        IsBundled() && Path.GetFileName(Self).Equals(Product, StringComparison.OrdinalIgnoreCase);
+
+    internal static Version EffectiveFloor()
     {
-        // Only self-contained single-file distributions participate.
-        if (!IsBundled() ||
-            !Path.GetFileName(Self).Equals(Product, StringComparison.OrdinalIgnoreCase)) return;
+        var floor = Current;
+        var marker = Path.Combine(Dir, "failed-version");
+        if (File.Exists(marker) && Version.TryParse(File.ReadAllText(marker), out var failed) && failed > floor)
+            floor = failed;
+        return floor;
+    }
+
+    /// <summary>Consulta apenas metadados da release estável sem baixar nem reiniciar.</summary>
+    public static async Task<ReleaseInfo?> CheckAsync(CancellationToken token)
+    {
+        var floor = CanSelfUpdate() ? EffectiveFloor() : Current;
+        return await ReleaseClient.CheckAsync(floor, token).ConfigureAwait(false);
+    }
+
+    /// <summary>Monitoramento periódico em segundo plano: consulta apenas metadados e avisa uma vez por versão.</summary>
+    public static async Task Watch(MainWindow window, Action<string> notice, CancellationToken token)
+    {
+        if (!CanSelfUpdate()) return;
         try
         {
             await Task.Delay(TimeSpan.FromSeconds(8), token);
             while (!token.IsCancellationRequested)
             {
-                UpdatePackage? package = null;
                 try
                 {
-                    var marker = Path.Combine(Dir, "failed-version");
-                    if (Directory.Exists(Dir))
+                    var info = await CheckAsync(token);
+                    if (info != null)
                     {
-                        if (File.GetAttributes(Dir).HasFlag(FileAttributes.ReparsePoint))
-                            throw new IOException("Diretório de atualização redirecionado.");
-                        foreach (var file in Directory.EnumerateFiles(Dir, "TelaFlow-*.exe"))
-                            if (IsPackage(Path.GetFileName(file))) TryDelete(file);
-                    }
-                    var floor = Current;
-                    if (File.Exists(marker) && Version.TryParse(File.ReadAllText(marker), out var failed) && failed > floor)
-                        floor = failed;
-                    package = await ReleaseClient.DownloadAsync(floor, Dir, token);
-                    if (package != null)
-                    {
-                        if (window.Editing) notice($"Versão {package.Version} pronta. Aguardando o fim da edição.");
-                        while (window.Editing) await Task.Delay(2000, token);
-                        notice($"Atualizando para a versão {package.Version}. O TelaFlow vai reiniciar.");
-                        await Task.Delay(4500, token);
-                        await StartInstaller(package, window, token);
-                        quit();
-                        return;
+                        await window.Dispatcher.InvokeAsync(() => window.SetAvailableUpdate(info));
+                        if (notifiedVersion != info.Version)
+                        {
+                            notifiedVersion = info.Version;
+                            notice($"Nova versão v{info.Version} disponível. Abra Configurações para atualizar.");
+                        }
                     }
                 }
                 catch (OperationCanceledException) when (token.IsCancellationRequested) { return; }
-                catch (Exception ex)
-                {
-                    Debug.WriteLine(ex);
-                    window.UpdateMessage("Não foi possível atualizar agora. Nova verificação em 6 horas.");
-                    if (package != null) TryDelete(package.Path);
-                }
+                catch (Exception ex) { Debug.WriteLine(ex); }
                 await Task.Delay(TimeSpan.FromHours(6), token);
             }
         }
         catch (OperationCanceledException) when (token.IsCancellationRequested) { }
+    }
+
+    /// <summary>Baixa, valida e instala somente após escolha explícita do usuário.</summary>
+    public static async Task<string?> InstallChosenAsync(ReleaseInfo info, MainWindow window, Action<string> notice, Action quit, CancellationToken token)
+    {
+        if (!CanSelfUpdate())
+            return "A atualização automática está disponível apenas no executável portátil TelaFlow.exe.";
+        if (window.Editing)
+            return "Salve ou descarte as edições pendentes antes de atualizar.";
+        if (!await Gate.WaitAsync(0, token)) return null;
+        UpdatePackage? package = null;
+        try
+        {
+            if (Directory.Exists(Dir))
+            {
+                if (File.GetAttributes(Dir).HasFlag(FileAttributes.ReparsePoint))
+                    throw new IOException("Diretório de atualização redirecionado.");
+                foreach (var file in Directory.EnumerateFiles(Dir, "TelaFlow-*.exe"))
+                    if (IsPackage(Path.GetFileName(file))) TryDelete(file);
+            }
+            package = await ReleaseClient.DownloadAsync(info, Dir, token);
+            if (window.Editing)
+            {
+                TryDelete(package.Path);
+                return "Salve ou descarte as edições pendentes e tente atualizar novamente.";
+            }
+            notice($"Atualizando para a versão v{package.Version}. O TelaFlow vai reiniciar.");
+            await StartInstaller(package, window, token);
+            quit();
+            return null;
+        }
+        catch (OperationCanceledException) when (token.IsCancellationRequested) { return null; }
+        catch (Exception ex)
+        {
+            Debug.WriteLine(ex);
+            if (package != null) TryDelete(package.Path);
+            return ReleaseClient.DescribeError(ex);
+        }
+        finally { Gate.Release(); }
     }
 
     private static bool IsBundled()
@@ -91,7 +132,7 @@ internal static class AutoUpdate
         using var input = File.OpenRead(package.Path);
         var actual = Convert.ToHexString(await SHA256.HashDataAsync(input, token));
         if (actual != package.Sha256) throw new InvalidDataException();
-        while (window.Editing) await Task.Delay(2000, token);
+        if (window.Editing) throw new OperationCanceledException();
         var id = Guid.NewGuid().ToString("N");
         using var ready = new EventWaitHandle(false, EventResetMode.ManualReset, Event(id));
         using var go = new EventWaitHandle(false, EventResetMode.ManualReset, Event(id + ".go"));

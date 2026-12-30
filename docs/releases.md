@@ -1,6 +1,6 @@
 ﻿# Releases do TelaFlow
 
-O workflow [release.yml](../.github/workflows/release.yml) roda em cada push na `main` de `joaovperin/TelaFlow`. O artefato de atualização é um único `TelaFlow.exe` para Windows x64 com o runtime .NET incluído. A tag estável segue o formato `vX.Y.Z`.
+O workflow [release.yml](../.github/workflows/release.yml) roda em cada push na `main` de `joaovperin/TelaFlow` e também aceita disparo manual (`workflow_dispatch`, com opções de `draft` e `prerelease`). O artefato de atualização é um único `TelaFlow.exe` para Windows x64 com o runtime .NET incluído. A tag estável segue o formato `vX.Y.Z`.
 
 ## Antes de enviar
 

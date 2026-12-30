@@ -3,6 +3,16 @@ name: TelaFlow release
 on:
   push:
     branches: [main]
+  workflow_dispatch:
+    inputs:
+      draft:
+        description: 'Manter release como rascunho'
+        type: boolean
+        default: false
+      prerelease:
+        description: 'Marcar release como pré-lançamento'
+        type: boolean
+        default: false
 
 permissions:
   contents: write
@@ -42,4 +52,6 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           RELEASE_VERSION: ${{ steps.plan.outputs.version }}
+          RELEASE_DRAFT: ${{ inputs.draft == true }}
+          RELEASE_PRERELEASE: ${{ inputs.prerelease == true }}
         run: ./scripts/release.ps1 -Stage Publish

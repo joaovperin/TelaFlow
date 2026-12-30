@@ -54,9 +54,9 @@ Escolha no cartão de cada tela um modelo ou layout personalizado pelo nome. **V
 
 ## Atualizações automáticas
 
-Baixe o [TelaFlow.exe da última versão](https://github.com/joaovperin/TelaFlow/releases/latest/download/TelaFlow.exe) e mantenha esse nome em uma pasta com permissão de gravação. Desde a versão 1.2.0, o executável portátil consulta o GitHub ao abrir e a cada seis horas. Só versões estáveis superiores são instaladas. O app avisa pela bandeja e pela janela antes de reiniciar. Salve edições pendentes para liberar a atualização.
+Baixe o [TelaFlow.exe da última versão](https://github.com/joaovperin/TelaFlow/releases/latest/download/TelaFlow.exe) e mantenha esse nome em uma pasta com permissão de gravação. O executável portátil consulta apenas os metadados da última release estável no GitHub ao abrir e a cada seis horas — e você também pode clicar em **Verificar atualizações** em **Configurações** ou pelo menu da bandeja (onde a versão instalada aparece). Nenhuma atualização é baixada ou instalada sem sua escolha explícita. Ao clicar em **Atualizar**, o app valida o arquivo e reinicia; se houver edições pendentes, pede para salvar antes.
 
-O cliente confere a origem, o tamanho, a versão interna e o SHA-256 informado pelo GitHub. Essa verificação depende da segurança do repositório e não inclui uma assinatura independente do editor. Os perfis ficam separados do executável. A pasta `.telaflow-update` mantém a cópia anterior em `previous.exe`. Se a nova versão encerrar antes de confirmar a inicialização, o auxiliar tenta restaurar a anterior e evita repetir aquela versão. Para recuperação manual, saia do programa e copie o backup para o lugar do executável.
+O cliente confere a origem, o tamanho, a versão interna e o SHA-256 informado pelo GitHub. Essa verificação depende da segurança do repositório e não inclui uma assinatura independente do editor. Os perfis ficam separados do executável. A pasta `.telaflow-update` mantém a cópia anterior em `previous.exe`. Se a nova versão encerrar antes de confirmar a inicialização, o auxiliar tenta restaurar a anterior e evita repetir aquela versão. Para recuperação manual, saia do programa e copie o backup para o lugar do executável. *(Nota: versões anteriores a 1.3.0 ainda aplicam a política antiga de atualização automática uma última vez.)*
 
 ## Desenvolvimento
 
