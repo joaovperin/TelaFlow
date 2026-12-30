@@ -2,13 +2,15 @@
 
 Organizador de janelas para Windows 11 x64. Escolhe um perfil conforme as telas que o Windows considera ativas e posiciona os aplicativos definidos nas regras. Pode também trocar layouts do PowerToys FancyZones.
 
+[Página do projeto](https://joaovperin.github.io/TelaFlow/) · [Baixar última versão (`TelaFlow.exe`)](https://github.com/joaovperin/TelaFlow/releases/latest/download/TelaFlow.exe) · [Releases](https://github.com/joaovperin/TelaFlow/releases)
+
 ![Início do TelaFlow com dois monitores](docs/preview.png)
 
 A tela **Início** mostra os monitores ativos, as resoluções e dicas de uso. Selecione um perfil na lateral para abrir o editor. O botão **Início** volta à tela inicial sem descartar o rascunho.
 
 ## Primeiro uso
 
-Abra `artifacts\TelaFlow\TelaFlow.exe` depois de [compilar](#desenvolvimento). O executável publicado inclui o runtime. Não requer administrador.
+Baixe o [TelaFlow.exe da última versão](https://github.com/joaovperin/TelaFlow/releases/latest/download/TelaFlow.exe) em uma pasta com permissão de gravação — ou abra `artifacts\TelaFlow\TelaFlow.exe` depois de [compilar](#desenvolvimento). O executável publicado inclui o runtime .NET e não requer administrador.
 
 | Telas ativas | Perfil inicial | Destino dos aplicativos com regra |
 |---|---|---|
@@ -64,6 +66,18 @@ Use o SDK .NET 10 para Windows x64 no PATH ou em `.tools\dotnet`. Execute na rai
 powershell -NoProfile -File scripts/build.ps1 -Publish
 ```
 
-O script compila, executa os testes e publica em `artifacts\TelaFlow`. Sem `-Publish`, apenas compila e testa. O projeto não depende de pacotes externos para a interface. Para gerar a prévia com monitores simulados, execute `dotnet run --project tests -c Release -- --preview` e revise `preview.png` e `preview-editor.png` antes de atualizar as imagens em docs.
+O script compila, executa os testes e publica em `artifacts\TelaFlow`. Sem `-Publish`, apenas compila e testa. O projeto não depende de pacotes externos para a interface. Para gerar a prévia com monitores simulados, execute `dotnet run --project tests -c Release -- --preview` e revise `preview.png` e `preview-editor.png` antes de atualizar as imagens em `docs/`.
+
+A página de divulgação em [joaovperin.github.io/TelaFlow](https://joaovperin.github.io/TelaFlow/) vive em `site/` e é publicada automaticamente pelo workflow [pages.yml](.github/workflows/pages.yml) quando `site/`, `docs/preview.png`, `docs/editor.png` ou o próprio workflow são alterados na `main` (ou por disparo manual).
 
 Consulte [AGENTS.md](AGENTS.md), o [guia de releases](docs/releases.md) e o [backlog](backlog.md).
+
+---
+
+## ☕ Autor & Apoio
+
+Criado e mantido de forma independente por **[João V Perin](https://github.com/joaovperin)**.
+
+Se o TelaFlow facilita sua rotina com múltiplos monitores e você quiser apoiar o projeto:
+- **Buy Me a Coffee:** https://buymeacoffee.com/joaovperin_dev
+- **Pix (chave aleatória):** `81bed730-e279-4074-bcff-2162ac9391f9`
