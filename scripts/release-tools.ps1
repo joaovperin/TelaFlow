@@ -20,9 +20,9 @@ function Get-TelaFlowVersion {
 }
 
 function Assert-TelaFlowAsset {
-    param($Release, [string]$Tag, [string]$Sha, [string]$Hash, [long]$Size)
+    param($Release, [string]$Tag, [string]$Sha, [string]$Hash, [long]$Size, [switch]$Prerelease)
     $assets = @($Release.assets | Where-Object name -CEQ 'TelaFlow.exe')
-    if ($Release.tag_name -cne $Tag -or $Release.target_commitish -ne $Sha -or $Release.prerelease -or
+    if ($Release.tag_name -cne $Tag -or $Release.target_commitish -ne $Sha -or ([bool]$Release.prerelease -ne [bool]$Prerelease) -or
         $assets.Count -ne 1 -or $assets[0].state -ne 'uploaded' -or $assets[0].size -ne $Size -or
         $assets[0].digest -ne "sha256:$Hash") {
         throw "O arquivo ou o destino da release $Tag não corresponde ao build."

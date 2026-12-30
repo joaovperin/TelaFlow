@@ -93,8 +93,9 @@ if ($keepDraft) {
     return
 }
 $makeLatest = if ($isPrerelease) { 'false' } else { 'true' }
-$published = Invoke-TelaFlowGitHub api $endpoint -X PATCH -F draft=false -F prerelease=$isPrerelease -f "make_latest=$makeLatest" | ConvertFrom-Json
-Assert-TelaFlowAsset $published $tag $sha $hash $file.Length
+$prereleaseFlag = if ($isPrerelease) { 'true' } else { 'false' }
+$published = Invoke-TelaFlowGitHub api $endpoint -X PATCH -F draft=false -F "prerelease=$prereleaseFlag" -f "make_latest=$makeLatest" | ConvertFrom-Json
+Assert-TelaFlowAsset $published $tag $sha $hash $file.Length -Prerelease:$isPrerelease
 $ref = Invoke-TelaFlowGitHub api "repos/$repo/git/ref/tags/$tag" | ConvertFrom-Json
 if ($published.draft -or $ref.object.sha -ne $sha) { throw 'Verifique a tag publicada.' }
 Write-Host "Publicada $($published.html_url) com SHA-256 $hash."
