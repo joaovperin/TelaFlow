@@ -31,9 +31,35 @@ internal class Program
         manual.Automatic = false;
         manual.SelectedId = manual.Profiles[0].Id;
         Check(Engine.SelectProfile(manual, [a]) == null && Engine.SelectProfile(manual, [a, b]) != null, "manual compatível");
-        manual.Profiles[0].Rules.Add(new Rule { Exe = "FiReFoX" });
+        var conflict = Profiles.Copy(config);
+        var altDual = Profiles.Copy(conflict).Profiles[0];
+        altDual.Id = Guid.NewGuid().ToString("N");
+        altDual.Name = "Trabalho";
+        conflict.Profiles.Insert(1, altDual);
+        Check(Engine.SelectProfile(conflict, [a, b])?.Id == conflict.Profiles[0].Id, "conflito prioriza perfil mais acima");
+        conflict.Profiles.Move(1, 0);
+        Check(Engine.SelectProfile(conflict, [a, b])?.Id == altDual.Id, "reordenação muda prioridade em conflito");
+        conflict.Automatic = false;
+        conflict.SelectedId = conflict.Profiles[1].Id;
+        Check(Engine.SelectProfile(conflict, [a, b])?.Id == conflict.Profiles[1].Id, "seleção manual vence prioridade em conflito");
+        Check(MainWindow.ShouldShowPowerToysBanner(true, false, false, false), "aviso PowerToys no primeiro acesso");
+        Check(!MainWindow.ShouldShowPowerToysBanner(true, true, false, false), "aviso PowerToys oculto após fechar com PowerToys pronto");
+        Check(MainWindow.ShouldShowPowerToysBanner(false, true, false, false), "aviso PowerToys reaparece se desinstalar");
+        Check(!MainWindow.ShouldShowPowerToysBanner(false, false, false, true), "banner oculto na tela Configurações");
+        Check(!MainWindow.ShouldShowPowerToysBanner(false, false, true, false), "banner oculto ao fechar na sessão");
+        Check(config.Groups.Select(g => g.Name).SequenceEqual(["Social", "Navegadores", "IDEs", "Jogos"]), "grupos iniciais pré-configurados");
+        Check(Engine.MatchRule(config, dual, "firefox.exe")?.Target == b.Id, "regra por grupo resolve executável");
+        Check(Engine.MatchRule(config, dual, "Discord.exe")?.Target == b.Id, "regra por grupo Social");
+        var overrideConfig = Profiles.Copy(config);
+        overrideConfig.Profiles[0].Rules.Add(new Rule { Exe = "firefox.exe", Target = a.Id });
+        Check(Engine.MatchRule(overrideConfig, overrideConfig.Profiles[0], "firefox.exe")?.Target == a.Id, "regra individual vence regra de grupo");
+        manual.Profiles[0].Rules.Add(new Rule { Exe = "SpOtIfY" });
         try { Profiles.Validate(manual); throw new Exception("duplicata aceita"); }
         catch (InvalidDataException) { Check(true, "rejeição de regras duplicadas"); }
+        var dupGroup = Profiles.Copy(config);
+        dupGroup.Profiles[0].Rules.Add(new Rule { GroupId = dupGroup.Groups[1].Id, Target = b.Id });
+        try { Profiles.Validate(dupGroup); throw new Exception("grupo duplicado aceito"); }
+        catch (InvalidDataException) { Check(true, "rejeição de grupos duplicados no perfil"); }
         var file = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N") + ".json");
         try
         {
