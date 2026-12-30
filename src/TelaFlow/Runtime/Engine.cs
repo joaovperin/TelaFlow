@@ -49,6 +49,23 @@ public sealed class Engine : IDisposable
             profile.Screens.All(s => ids.Contains(s.Id)));
     }
 
+    public static Rule? MatchRule(Settings settings, Profile profile, string exe)
+    {
+        var direct = profile.Rules.FirstOrDefault(r =>
+            string.IsNullOrWhiteSpace(r.GroupId) &&
+            string.Equals(r.Exe.Trim(), exe, StringComparison.OrdinalIgnoreCase));
+        if (direct != null) return direct;
+        foreach (var rule in profile.Rules)
+        {
+            if (string.IsNullOrWhiteSpace(rule.GroupId)) continue;
+            var group = settings.Groups.FirstOrDefault(g =>
+                string.Equals(g.Id, rule.GroupId, StringComparison.OrdinalIgnoreCase));
+            if (group != null && group.Apps.Any(a => string.Equals(a.Trim(), exe, StringComparison.OrdinalIgnoreCase)))
+                return rule;
+        }
+        return null;
+    }
+
     private async Task Run()
     {
         while (!stop.IsCancellationRequested)
@@ -110,9 +127,7 @@ public sealed class Engine : IDisposable
         {
             if (stop.IsCancellationRequested || !ReferenceEquals(pending, request)) return;
             if (!handled.Add((window.Handle, window.ProcessId, window.Exe))) continue;
-            var rule = profile.Rules.FirstOrDefault(r =>
-                string.Equals(r.Exe.Trim(),
-                    window.Exe, StringComparison.OrdinalIgnoreCase));
+            var rule = MatchRule(settings, profile, window.Exe);
             var target = rule?.Target ?? profile.DefaultTarget;
             if (string.IsNullOrWhiteSpace(target)) continue;
             var display = current.FirstOrDefault(d => string.Equals(d.Id, target, StringComparison.OrdinalIgnoreCase));

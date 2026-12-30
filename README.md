@@ -18,15 +18,15 @@ Baixe o [TelaFlow.exe da última versão](https://github.com/joaovperin/TelaFlow
 | ASUS VG32VQ1B | Só ASUS VG32VQ1B | ASUS |
 | Dell P2422H | Só DELL P2422H | Dell |
 
-Os modelos iniciais contemplam Firefox, Chrome, Edge, Spotify, Discord e duas variantes do WhatsApp. A posição inicial mantém o tamanho quando cabe. Os jogos e outros apps sem regra permanecem onde o Windows os abriu. Para outro conjunto de monitores conectado no primeiro uso, o aplicativo deriva os perfis das telas detectadas.
+Os modelos iniciais já trazem grupos pré-configurados (**Social**, **Navegadores**, **IDEs** e **Jogos**) além do Spotify. Você pode criar ou editar grupos na tela **Grupos de apps** e adicioná-los diretamente nas regras de qualquer perfil via **Adicionar grupo** — regras individuais têm prioridade sobre regras de grupo. A posição inicial mantém o tamanho quando cabe. Os jogos e outros apps sem regra permanecem onde o Windows os abriu. Para outro conjunto de monitores conectado no primeiro uso, o aplicativo deriva os perfis das telas detectadas.
 
 1. Confira as telas marcadas no editor. Cada marcação diz quais telas o perfil espera encontrar. Ela não liga nem desliga saídas de vídeo.
 2. Use **Salvar e aplicar** para testar uma vez. Essa operação pode mover as janelas abertas com regras. Em modo automático, vale o primeiro perfil da lista com o conjunto exato de telas ativas, mesmo se outro perfil estiver aberto para edição.
 3. Para uso contínuo, ligue **Automação** e clique em **Salvar**. A cada mudança estável de telas o app redistribui as janelas e depois organiza as novas uma vez. Você pode movê-las manualmente. Salvar novamente com automação ativa reaplica as regras.
-4. Para fixar um perfil, selecione **Manual**, escolha o perfil e salve. Todas as telas exigidas precisam estar ativas. Em modo automático, use as setas para ordenar perfis com as mesmas telas.
+4. Para fixar um perfil, selecione **Manual**, escolha o perfil e salve. Todas as telas exigidas precisam estar ativas. Em modo automático, arraste os perfis (ou use as setas) para definir a prioridade entre perfis com as mesmas telas.
 5. **Iniciar com o Windows** é opcional e usa o registro de inicialização do usuário atual. Desative e salve antes de mover o executável. Fechar a janela mantém o app na bandeja. Dê dois cliques no ícone para voltar ou use o menu **Sair** para encerrar.
 
-Use **Novo perfil** ou o botão de duplicar. Clique no título para renomear. Em **Nova regra**, clique na pasta ao lado do executável. O seletor inicia em **Só abertos** (com janela principal). Use **Todos** ou **Segundo plano** (sem janela principal) para ampliar ou mudar a busca. Os ícones vêm dos executáveis, com um ícone padrão para os indisponíveis. O filtro e a busca continuam ativos ao atualizar a lista. Pesquise um processo aberto ou clique em **Procurar .exe…** para navegar pelo Explorador de Arquivos. Também é possível digitar o nome. A regra guarda somente o nome do arquivo. Escolha o destino e a posição. Use as setas para mudar a ordem das regras e clique em **Salvar**. A ordem é visual, pois cada aplicativo tem uma regra por perfil.
+Use **Novo perfil** ou o botão de duplicar. Clique no título para renomear. Em **Nova regra**, clique na pasta ao lado do executável. O seletor inicia em **Só abertos** (com janela principal). Use **Todos** ou **Segundo plano** (sem janela principal) para ampliar ou mudar a busca. Os ícones vêm dos executáveis, com um ícone padrão para os indisponíveis. O filtro e a busca continuam ativos ao atualizar a lista. Pesquise um processo aberto ou clique em **Procurar .exe…** para navegar pelo Explorador de Arquivos. Também é possível digitar o nome. A regra guarda somente o nome do arquivo. Escolha o destino e a posição. Use as setas ou arraste pela alça à esquerda para mudar a ordem das regras e clique em **Salvar**. A ordem é visual, pois cada aplicativo tem uma regra por perfil.
 
 ![Regras e layouts do editor](docs/editor.png)
 
@@ -34,7 +34,7 @@ Use **Novo perfil** ou o botão de duplicar. Clique no título para renomear. Em
 
 ## Verificar o PowerToys
 
-O PowerToys é necessário para trocar layouts do FancyZones. A organização por regras funciona sem ele. Ao abrir o editor ou clicar em **Verificar**, o TelaFlow consulta a instalação, o processo do FancyZones e as telas reconhecidas pela CLI. Essa consulta não muda os layouts. **Microsoft Store ↗** abre a [página oficial de download](https://apps.microsoft.com/detail/XP89DCGQ3K6VLD).
+O PowerToys é necessário para trocar layouts do FancyZones. A organização por regras funciona sem ele. No primeiro acesso, um aviso no topo permite verificar a instalação ou fechá-lo pelo botão **✕** (não volta a aparecer enquanto o PowerToys permanecer configurado). O status e os botões **Verificar** e **Microsoft Store ↗** ficam sempre acessíveis na tela **Configurações**. **Microsoft Store ↗** abre a [página oficial de download](https://apps.microsoft.com/detail/XP89DCGQ3K6VLD).
 
 Com o [FancyZones habilitado](https://learn.microsoft.com/pt-br/windows/powertoys/fancyzones), liste os layouts disponíveis em um terminal novo.
 

@@ -46,6 +46,15 @@ internal sealed class Controller : IController, IDisposable
         saved = next;
         engine.Configure(saved);
     }
+
+    public void DismissPowerToysBanner()
+    {
+        if (saved.PowerToysBannerDismissed) return;
+        var next = Profiles.Copy(saved);
+        next.PowerToysBannerDismissed = true;
+        Profiles.Write(path, next);
+        saved = next;
+    }
 }
 
 internal static class Program

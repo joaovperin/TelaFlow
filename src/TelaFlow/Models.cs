@@ -9,10 +9,18 @@ public record Display(string Id, string Name, string Device, bool Primary, int X
 public class Settings
 {
     public ObservableCollection<Profile> Profiles { get; set; } = new();
+    public ObservableCollection<AppGroup> Groups { get; set; } = new();
     public bool StartOnLogin { get; set; }
     public bool Enabled { get; set; }
     public bool Automatic { get; set; } = true;
     public string SelectedId { get; set; } = "";
+    public bool PowerToysBannerDismissed { get; set; }
+}
+public class AppGroup
+{
+    public string Id { get; set; } = Guid.NewGuid().ToString("N");
+    public string Name { get; set; } = "";
+    public ObservableCollection<string> Apps { get; set; } = new();
 }
 public class Profile
 {
@@ -31,6 +39,7 @@ public class ScreenConfig
 public class Rule
 {
     public string Exe { get; set; } = "";
+    public string GroupId { get; set; } = "";
     public string Target { get; set; } = "";
     public string Position { get; set; } = "keep";
 }

@@ -1,6 +1,7 @@
 ﻿using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
+using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Threading;
 
@@ -13,7 +14,7 @@ public partial class MainWindow : Window
     string baseline = "";
     string Snapshot() => System.Text.Json.JsonSerializer.Serialize(new
     {
-        draft.Profiles, Startup.IsChecked, Enabled = EnabledSwitch.IsChecked, Mode.SelectedIndex,
+        draft.Profiles, draft.Groups, Startup.IsChecked, Enabled = EnabledSwitch.IsChecked, Mode.SelectedIndex,
         Selected = Mode.SelectedIndex == 1 ? current.Id : ""
     });
     internal bool Editing => !IsEnabled || System.Windows.Application.Current.Windows.Count > 1 || Snapshot() != baseline;
@@ -25,6 +26,14 @@ public partial class MainWindow : Window
     bool drawing;
     string lastDevices = "";
     DateTime feedbackUntil;
+    bool? powerToysReady;
+    bool bannerClosedThisSession;
+    Point? profileDragStart;
+    Profile? draggedProfile;
+    Border? profileDropTarget;
+    Point? ruleDragStart;
+    Rule? draggedRule;
+    Border? ruleDropTarget;
     static readonly Dictionary<string, string> Positions = new()
     {
         ["keep"] = "Manter tamanho",
@@ -78,27 +87,103 @@ public partial class MainWindow : Window
     {
         Sidebar.SelectedIndex = -1;
         Editor.Visibility = Visibility.Collapsed;
+        GroupsView.Visibility = Visibility.Collapsed;
+        SettingsView.Visibility = Visibility.Collapsed;
         Home.Visibility = Visibility.Visible;
         HomeButton.Background = Brush("#143436");
         HomeButton.Foreground = (Brush)FindResource("Mint");
+        GroupsButton.Background = Brushes.Transparent;
+        GroupsButton.Foreground = Brushes.White;
+        SettingsButton.Background = Brushes.Transparent;
+        SettingsButton.Foreground = Brushes.White;
         Home.ScrollToTop();
+        UpdatePowerToysBanner();
+        RefreshState();
+    }
+
+    void ShowGroups(object sender, RoutedEventArgs e)
+    {
+        Sidebar.SelectedIndex = -1;
+        Home.Visibility = Visibility.Collapsed;
+        Editor.Visibility = Visibility.Collapsed;
+        SettingsView.Visibility = Visibility.Collapsed;
+        GroupsView.Visibility = Visibility.Visible;
+        GroupsButton.Background = Brush("#143436");
+        GroupsButton.Foreground = (Brush)FindResource("Mint");
+        HomeButton.Background = Brushes.Transparent;
+        HomeButton.Foreground = Brushes.White;
+        SettingsButton.Background = Brushes.Transparent;
+        SettingsButton.Foreground = Brushes.White;
+        DrawGroups();
+        GroupsView.ScrollToTop();
+        UpdatePowerToysBanner();
+        RefreshState();
+    }
+
+    void ShowSettings(object sender, RoutedEventArgs e)
+    {
+        Sidebar.SelectedIndex = -1;
+        Home.Visibility = Visibility.Collapsed;
+        Editor.Visibility = Visibility.Collapsed;
+        GroupsView.Visibility = Visibility.Collapsed;
+        SettingsView.Visibility = Visibility.Visible;
+        SettingsButton.Background = Brush("#143436");
+        SettingsButton.Foreground = (Brush)FindResource("Mint");
+        HomeButton.Background = Brushes.Transparent;
+        HomeButton.Foreground = Brushes.White;
+        GroupsButton.Background = Brushes.Transparent;
+        GroupsButton.Foreground = Brushes.White;
+        SettingsView.ScrollToTop();
+        UpdatePowerToysBanner();
         RefreshState();
     }
 
     void ResumeProfile(object sender, RoutedEventArgs e) => Select(current);
 
+    internal static bool ShouldShowPowerToysBanner(bool? ready, bool dismissed, bool closedThisSession, bool inSettings)
+    {
+        if (inSettings || closedThisSession) return false;
+        if (ready == false) return true;
+        return !dismissed;
+    }
+
+    void UpdatePowerToysBanner()
+    {
+        PowerToysBanner.Visibility = ShouldShowPowerToysBanner(
+            powerToysReady, draft.PowerToysBannerDismissed, bannerClosedThisSession,
+            SettingsView.Visibility == Visibility.Visible)
+            ? Visibility.Visible : Visibility.Collapsed;
+    }
+
+    void DismissPowerToys(object sender, RoutedEventArgs e)
+    {
+        bannerClosedThisSession = true;
+        draft.PowerToysBannerDismissed = true;
+        controller.DismissPowerToysBanner();
+        UpdatePowerToysBanner();
+    }
+
     async void CheckPowerToys(object sender, RoutedEventArgs e)
     {
         if (!CheckButton.IsEnabled) return;
         CheckButton.IsEnabled = false;
+        SettingsCheckButton.IsEnabled = false;
         PowerStatus.Text = "Verificando PowerToys…";
         PowerStatus.Foreground = (Brush)FindResource("Muted");
+        SettingsPowerStatus.Text = PowerStatus.Text;
+        SettingsPowerStatus.Foreground = PowerStatus.Foreground;
         var result = await System.Threading.Tasks.Task.Run(FancyZones.CheckInstallation);
         layouts = await System.Threading.Tasks.Task.Run(FancyZones.Layouts);
         DrawScreens(controller.Displays());
+        if (powerToysReady == true && !result.Ready) bannerClosedThisSession = false;
+        powerToysReady = result.Ready;
         PowerStatus.Text = result.Message;
         PowerStatus.Foreground = result.Ready ? (Brush)FindResource("Mint") : Brush("#FFCA80");
+        SettingsPowerStatus.Text = PowerStatus.Text;
+        SettingsPowerStatus.Foreground = PowerStatus.Foreground;
+        UpdatePowerToysBanner();
         CheckButton.IsEnabled = true;
+        SettingsCheckButton.IsEnabled = true;
     }
 
     void OpenStore(object sender, RoutedEventArgs e)
@@ -128,7 +213,7 @@ public partial class MainWindow : Window
 
     void ModeChanged(object sender, SelectionChangedEventArgs e) =>
         ModeHint.Text = Mode.SelectedIndex == 0
-            ? "Vale o primeiro perfil compatível com as telas ativas. Use as setas para mudar a prioridade."
+            ? "Vale o primeiro perfil compatível com as telas ativas. Arraste ou use as setas para mudar a prioridade."
             : "Ao salvar, o perfil selecionado será usado até você escolher outro.";
 
     void Select(Profile profile)
@@ -141,15 +226,109 @@ public partial class MainWindow : Window
     {
         if (Sidebar.SelectedItem is not Profile profile) return;
         Home.Visibility = Visibility.Collapsed;
+        GroupsView.Visibility = Visibility.Collapsed;
+        SettingsView.Visibility = Visibility.Collapsed;
         Editor.Visibility = Visibility.Visible;
         HomeButton.Background = Brushes.Transparent;
         HomeButton.Foreground = Brushes.White;
+        GroupsButton.Background = Brushes.Transparent;
+        GroupsButton.Foreground = Brushes.White;
+        SettingsButton.Background = Brushes.Transparent;
+        SettingsButton.Foreground = Brushes.White;
         current = profile;
         ProfileName.Text = current.Name;
         RemoveProfile.IsEnabled = draft.Profiles.Count > 1;
         DrawScreens(controller.Displays());
         DrawRules();
         Editor.ScrollToTop();
+        UpdatePowerToysBanner();
+    }
+
+    static T? FindAncestor<T>(DependencyObject? current) where T : DependencyObject
+    {
+        while (current != null)
+        {
+            if (current is T match) return match;
+            current = VisualTreeHelper.GetParent(current);
+        }
+        return null;
+    }
+
+    void ClearProfileDropTarget()
+    {
+        if (profileDropTarget == null) return;
+        profileDropTarget.BorderBrush = Brushes.Transparent;
+        profileDropTarget = null;
+    }
+
+    void ProfileMouseDown(object sender, MouseButtonEventArgs e)
+    {
+        var item = FindAncestor<ListBoxItem>(e.OriginalSource as DependencyObject);
+        if (item?.DataContext is Profile profile)
+        {
+            profileDragStart = e.GetPosition(Sidebar);
+            draggedProfile = profile;
+        }
+        else
+        {
+            profileDragStart = null;
+            draggedProfile = null;
+        }
+    }
+
+    void ProfileMouseMove(object sender, MouseEventArgs e)
+    {
+        if (e.LeftButton != MouseButtonState.Pressed || profileDragStart == null || draggedProfile == null)
+        {
+            profileDragStart = null;
+            draggedProfile = null;
+            return;
+        }
+        var delta = e.GetPosition(Sidebar) - profileDragStart.Value;
+        if (Math.Abs(delta.X) < SystemParameters.MinimumHorizontalDragDistance &&
+            Math.Abs(delta.Y) < SystemParameters.MinimumVerticalDragDistance) return;
+        var profile = draggedProfile;
+        profileDragStart = null;
+        draggedProfile = null;
+        DragDrop.DoDragDrop(Sidebar, new DataObject(typeof(Profile), profile), DragDropEffects.Move);
+        ClearProfileDropTarget();
+    }
+
+    void ProfileDragOver(object sender, DragEventArgs e)
+    {
+        if (!e.Data.GetDataPresent(typeof(Profile)))
+        {
+            e.Effects = DragDropEffects.None;
+            e.Handled = true;
+            return;
+        }
+        e.Effects = DragDropEffects.Move;
+        e.Handled = true;
+        var item = FindAncestor<ListBoxItem>(e.OriginalSource as DependencyObject);
+        var panel = item?.Template.FindName("panel", item) as Border;
+        if (panel != profileDropTarget)
+        {
+            ClearProfileDropTarget();
+            profileDropTarget = panel;
+            if (profileDropTarget != null) profileDropTarget.BorderBrush = (Brush)FindResource("Mint");
+        }
+    }
+
+    void ProfileDragLeave(object sender, DragEventArgs e) => ClearProfileDropTarget();
+
+    void ProfileDrop(object sender, DragEventArgs e)
+    {
+        ClearProfileDropTarget();
+        if (e.Data.GetData(typeof(Profile)) is not Profile source) return;
+        var item = FindAncestor<ListBoxItem>(e.OriginalSource as DependencyObject);
+        if (item?.DataContext is not Profile target || ReferenceEquals(source, target)) return;
+        int from = draft.Profiles.IndexOf(source);
+        int to = draft.Profiles.IndexOf(target);
+        if (from >= 0 && to >= 0 && from != to)
+        {
+            draft.Profiles.Move(from, to);
+            Select(source);
+        }
     }
 
     void Rename(object sender, TextChangedEventArgs e)
@@ -327,27 +506,180 @@ public partial class MainWindow : Window
         Editor.ScrollToBottom();
     }
 
+    void AddGroupRule(object sender, RoutedEventArgs e)
+    {
+        var used = current.Rules.Where(r => !string.IsNullOrWhiteSpace(r.GroupId))
+            .Select(r => r.GroupId).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        var group = draft.Groups.FirstOrDefault(g => !used.Contains(g.Id)) ?? draft.Groups.FirstOrDefault();
+        if (group == null)
+        {
+            ShowGroups(sender, e);
+            return;
+        }
+        var rule = new Rule { GroupId = group.Id, Target = current.Screens.LastOrDefault()?.Id ?? "" };
+        current.Rules.Add(rule);
+        DrawRules();
+        Editor.ScrollToBottom();
+    }
+
+    void AddGroup(object sender, RoutedEventArgs e)
+    {
+        var group = new AppGroup { Name = "Novo grupo" };
+        group.Apps.Add("");
+        draft.Groups.Add(group);
+        DrawGroups();
+        GroupsView.ScrollToBottom();
+    }
+
+    void DrawGroups()
+    {
+        GroupsList.Children.Clear();
+        if (draft.Groups.Count == 0)
+        {
+            GroupsList.Children.Add(new TextBlock
+            {
+                Text = "Nenhum grupo criado ainda. Clique em Novo grupo para começar.",
+                Foreground = (Brush)FindResource("Muted"),
+                Margin = new Thickness(0, 6, 0, 0)
+            });
+            return;
+        }
+        foreach (var group in draft.Groups)
+        {
+            var body = new StackPanel();
+            var card = new Border
+            {
+                Background = Brush("#182535"),
+                BorderBrush = Brush("#2A3A50"),
+                BorderThickness = new Thickness(1),
+                CornerRadius = new CornerRadius(11),
+                Margin = new Thickness(0, 0, 0, 14),
+                Padding = new Thickness(16, 14, 16, 14),
+                Child = body
+            };
+            var header = new DockPanel { Margin = new Thickness(0, 0, 0, 12) };
+            var removeGroup = new Button
+            {
+                Style = (Style)FindResource("Icon"),
+                Content = "\uE74D",
+                ToolTip = "Excluir grupo",
+                Padding = new Thickness(7)
+            };
+            removeGroup.Click += (_, _) =>
+            {
+                bool inUse = draft.Profiles.Any(p => p.Rules.Any(r =>
+                    string.Equals(r.GroupId, group.Id, StringComparison.OrdinalIgnoreCase)));
+                var prompt = inUse
+                    ? $"Excluir o grupo “{group.Name}”? As regras que usam este grupo serão removidas dos perfis."
+                    : $"Excluir o grupo “{group.Name}”?";
+                if (MessageBox.Show(this, prompt, "TelaFlow", MessageBoxButton.YesNo, MessageBoxImage.Question, MessageBoxResult.No) != MessageBoxResult.Yes)
+                    return;
+                foreach (var p in draft.Profiles)
+                    foreach (var r in p.Rules.Where(r => string.Equals(r.GroupId, group.Id, StringComparison.OrdinalIgnoreCase)).ToArray())
+                        p.Rules.Remove(r);
+                draft.Groups.Remove(group);
+                DrawGroups();
+            };
+            DockPanel.SetDock(removeGroup, Dock.Right);
+            header.Children.Add(removeGroup);
+            var addApp = new Button
+            {
+                Content = "＋  App",
+                Padding = new Thickness(10, 6, 10, 6),
+                FontSize = 12,
+                Margin = new Thickness(0, 0, 6, 0)
+            };
+            addApp.Click += (_, _) => { group.Apps.Add(""); DrawGroups(); };
+            DockPanel.SetDock(addApp, Dock.Right);
+            header.Children.Add(addApp);
+            var nameBox = new TextBox
+            {
+                Text = group.Name,
+                FontSize = 16,
+                FontWeight = FontWeights.SemiBold,
+                Margin = new Thickness(0, 0, 12, 0),
+                ToolTip = "Nome do grupo"
+            };
+            nameBox.TextChanged += (_, _) => group.Name = nameBox.Text;
+            header.Children.Add(nameBox);
+            body.Children.Add(header);
+
+            for (int i = 0; i < group.Apps.Count; i++)
+            {
+                int index = i;
+                var appRow = new DockPanel { Margin = new Thickness(0, 0, 0, 7) };
+                var removeApp = new Button
+                {
+                    Style = (Style)FindResource("Icon"),
+                    Content = "\uE711",
+                    ToolTip = "Remover aplicativo do grupo",
+                    Padding = new Thickness(6),
+                    Width = 32,
+                    FontSize = 14
+                };
+                removeApp.Click += (_, _) => { group.Apps.RemoveAt(index); DrawGroups(); };
+                DockPanel.SetDock(removeApp, Dock.Right);
+                var appBox = new TextBox { Text = group.Apps[index], ToolTip = "Nome do processo, ex. firefox.exe" };
+                appBox.TextChanged += (_, _) => group.Apps[index] = appBox.Text;
+                var browse = new Button
+                {
+                    Style = (Style)FindResource("Icon"),
+                    Content = "\uE8B7",
+                    ToolTip = "Escolher processo ou procurar executável",
+                    Padding = new Thickness(6),
+                    Width = 32,
+                    FontSize = 15
+                };
+                browse.Click += (_, _) =>
+                {
+                    var dialog = new AppPicker { Owner = this };
+                    if (dialog.ShowDialog() == true) appBox.Text = dialog.SelectedExe;
+                };
+                DockPanel.SetDock(browse, Dock.Right);
+                appRow.Children.Add(removeApp);
+                appRow.Children.Add(browse);
+                appRow.Children.Add(appBox);
+                body.Children.Add(appRow);
+            }
+            GroupsList.Children.Add(card);
+        }
+    }
+
     void DrawRules()
     {
         drawing = true;
         Options(DefaultTarget, Targets("Não mover"), current.DefaultTarget);
+        AddGroupRuleButton.IsEnabled = draft.Groups.Count > 0;
         Rules.Children.Clear();
         foreach (var rule in current.Rules)
         {
             var field = Row(rule);
-            if (rule.Exe.Length == 0) field.Focus();
+            if (field != null && rule.Exe.Length == 0) field.Focus();
         }
         drawing = false;
     }
 
-    TextBox Row(Rule rule)
+    void ClearRuleDropTarget()
     {
-        var row = new Grid { Margin = new Thickness(0, 0, 0, 7) };
+        if (ruleDropTarget == null) return;
+        ruleDropTarget.BorderBrush = Brushes.Transparent;
+        ruleDropTarget = null;
+    }
+
+    TextBox? Row(Rule rule)
+    {
+        var row = new Grid { Margin = new Thickness(0, 0, 0, 7), Background = Brushes.Transparent, AllowDrop = true, Tag = rule };
         for (int i = 0; i < 3; i++) row.ColumnDefinitions.Add(new ColumnDefinition());
         row.ColumnDefinitions[0].Width = new GridLength(1.35, GridUnitType.Star);
         row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(96) });
-        var app = new TextBox { Text = rule.Exe, ToolTip = "Nome do processo, ex. firefox.exe" };
-        app.TextChanged += (_, _) => rule.Exe = app.Text;
+        var dropIndicator = new Border
+        {
+            BorderBrush = Brushes.Transparent,
+            BorderThickness = new Thickness(0, 2, 0, 2),
+            CornerRadius = new CornerRadius(6),
+            IsHitTestVisible = false
+        };
+        Grid.SetColumnSpan(dropIndicator, 4);
         var target = new ComboBox();
         var position = new ComboBox { IsEnabled = rule.Target != "" };
         Options(target, Targets("Ignorar"), rule.Target);
@@ -368,15 +700,46 @@ public partial class MainWindow : Window
             button.Click += (_, _) => click();
             return button;
         }
-        var source = new DockPanel();
-        var browse = ActionButton("\uE8B7", "Escolher processo ou procurar executável", () =>
+        var grip = new TextBlock
         {
-            var dialog = new AppPicker { Owner = this };
-            if (dialog.ShowDialog() == true) app.Text = dialog.SelectedExe;
-        });
-        DockPanel.SetDock(browse, Dock.Right);
-        source.Children.Add(browse);
-        source.Children.Add(app);
+            Text = "\uE700",
+            FontFamily = new FontFamily("Segoe Fluent Icons"),
+            FontSize = 13,
+            Foreground = Brush("#5A6C84"),
+            VerticalAlignment = VerticalAlignment.Center,
+            Margin = new Thickness(0, 0, 8, 0),
+            Cursor = Cursors.SizeAll,
+            ToolTip = "Arraste para reordenar"
+        };
+        var source = new DockPanel();
+        DockPanel.SetDock(grip, Dock.Left);
+        source.Children.Add(grip);
+        TextBox? app = null;
+        if (!string.IsNullOrWhiteSpace(rule.GroupId))
+        {
+            var groupCombo = new ComboBox();
+            var groupChoices = draft.Groups.ToDictionary(g => g.Id, g => $"{g.Name} ({g.Apps.Count})");
+            if (!groupChoices.ContainsKey(rule.GroupId)) groupChoices[rule.GroupId] = "Grupo removido";
+            Options(groupCombo, groupChoices, rule.GroupId);
+            groupCombo.SelectionChanged += (_, _) =>
+            {
+                if (groupCombo.SelectedValue is string id) rule.GroupId = id;
+            };
+            source.Children.Add(groupCombo);
+        }
+        else
+        {
+            app = new TextBox { Text = rule.Exe, ToolTip = "Nome do processo, ex. firefox.exe" };
+            app.TextChanged += (_, _) => rule.Exe = app.Text;
+            var browse = ActionButton("\uE8B7", "Escolher processo ou procurar executável", () =>
+            {
+                var dialog = new AppPicker { Owner = this };
+                if (dialog.ShowDialog() == true) app.Text = dialog.SelectedExe;
+            });
+            DockPanel.SetDock(browse, Dock.Right);
+            source.Children.Add(browse);
+            source.Children.Add(app);
+        }
         void Shift(int delta)
         {
             int i = current.Rules.IndexOf(rule);
@@ -397,6 +760,62 @@ public partial class MainWindow : Window
             Grid.SetColumn(item, row.Children.Count);
             row.Children.Add(item);
         }
+        row.Children.Add(dropIndicator);
+        row.PreviewMouseLeftButtonDown += (_, e) =>
+        {
+            var origin = e.OriginalSource as DependencyObject;
+            if (origin != grip && (FindAncestor<TextBoxBase>(origin) != null ||
+                FindAncestor<ComboBox>(origin) != null || FindAncestor<ButtonBase>(origin) != null))
+            {
+                ruleDragStart = null;
+                draggedRule = null;
+                return;
+            }
+            ruleDragStart = e.GetPosition(Rules);
+            draggedRule = rule;
+        };
+        row.PreviewMouseMove += (_, e) =>
+        {
+            if (e.LeftButton != MouseButtonState.Pressed || ruleDragStart == null || draggedRule != rule) return;
+            var delta = e.GetPosition(Rules) - ruleDragStart.Value;
+            if (Math.Abs(delta.X) < SystemParameters.MinimumHorizontalDragDistance &&
+                Math.Abs(delta.Y) < SystemParameters.MinimumVerticalDragDistance) return;
+            ruleDragStart = null;
+            draggedRule = null;
+            DragDrop.DoDragDrop(row, new DataObject(typeof(Rule), rule), DragDropEffects.Move);
+            ClearRuleDropTarget();
+        };
+        row.DragOver += (_, e) =>
+        {
+            if (!e.Data.GetDataPresent(typeof(Rule)))
+            {
+                e.Effects = DragDropEffects.None;
+                e.Handled = true;
+                return;
+            }
+            e.Effects = DragDropEffects.Move;
+            e.Handled = true;
+            if (dropIndicator != ruleDropTarget)
+            {
+                ClearRuleDropTarget();
+                ruleDropTarget = dropIndicator;
+                ruleDropTarget.BorderBrush = (Brush)FindResource("Mint");
+            }
+        };
+        row.DragLeave += (_, _) => ClearRuleDropTarget();
+        row.Drop += (_, e) =>
+        {
+            ClearRuleDropTarget();
+            if (e.Data.GetData(typeof(Rule)) is not Rule dragged || ReferenceEquals(dragged, rule)) return;
+            int from = current.Rules.IndexOf(dragged);
+            int to = current.Rules.IndexOf(rule);
+            if (from >= 0 && to >= 0 && from != to)
+            {
+                current.Rules.Move(from, to);
+                DrawRules();
+                ((FrameworkElement)Rules.Children[to]).BringIntoView();
+            }
+        };
         Rules.Children.Add(row);
         return app;
     }
